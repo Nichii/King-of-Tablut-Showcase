@@ -22,7 +22,7 @@ Extract the released Windows ZIP and run `King of Tablut.exe`, or open the WebGL
 
 For the latest menus, open `TablutGameplayScene` in Unity **6000.3.24f1** and enter Play Mode, or build from this checkout. Choose **Play Local** to share the board or **Play vs Computer** to play as the attackers. Open **How to Play** and use **Next** to learn setup, movement, pawn capture, king capture, and how the match ends. The final page explains tabletop variations.
 
-Click one of your pieces to see its legal destinations, then click a marked square. Open **Menu** during the match to resume, restart, open **How to Play**, or return to the main menu. The result screen shows who won and why. Choose **Play Again** to start a fresh match in the same mode.
+Click one of your pieces to see its legal destinations, then click a marked square. Pieces slide to their destinations, and captured pawns shrink away before play continues. Open **Menu** during the match to resume, restart, open **How to Play**, or return to the main menu. The result screen shows who won and why. Choose **Play Again** to start a fresh match in the same mode.
 
 See the [Tablut rules](Docs/Rules.md) for movement, captures, and how a match ends.
 

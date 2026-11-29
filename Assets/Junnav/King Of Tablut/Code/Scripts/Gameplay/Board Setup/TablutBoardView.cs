@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Junnav.KingOfTablut.Gameplay;
 using UnityEngine;
@@ -13,6 +14,8 @@ namespace Junnav.KingOfTablut
         [SerializeField] private GameObject whitePawnPrefab;
         [SerializeField] private GameObject whiteKingPrefab;
         [SerializeField] private Material markerMaterial;
+
+        private const float CaptureDuration = 0.22f;
 
         private readonly GameObject[,] pieces = new GameObject[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
         private readonly TablutPieceType[,] displayedPieces = new TablutPieceType[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
@@ -43,26 +46,99 @@ namespace Junnav.KingOfTablut
                 {
                     BoardPosition position = new(x, y);
                     TablutPieceType pieceType = gameMode.GetPiece(position);
-                    if (displayedPieces[x, y] == pieceType)
+                    GameObject prefab = GetPrefab(pieceType);
+                    if (displayedPieces[x, y] != pieceType)
                     {
-                        continue;
+                        if (pieces[x, y] != null)
+                        {
+                            pieces[x, y].SetActive(false);
+                            Destroy(pieces[x, y]);
+                        }
+
+                        displayedPieces[x, y] = pieceType;
+                        pieces[x, y] = prefab != null ? Instantiate(prefab, piecePositions.transform) : null;
                     }
 
                     if (pieces[x, y] != null)
                     {
-                        pieces[x, y].SetActive(false);
-                        Destroy(pieces[x, y]);
-                        pieces[x, y] = null;
-                    }
-
-                    displayedPieces[x, y] = pieceType;
-                    GameObject prefab = GetPrefab(pieceType);
-                    if (prefab != null)
-                    {
-                        pieces[x, y] = Instantiate(prefab, piecePositions.transform);
-                        pieces[x, y].transform.localPosition = piecePositions.GetLocalPosition(position);
+                        // A restart can reuse pieces whose animation was interrupted.
+                        Transform piece = pieces[x, y].transform;
+                        piece.localPosition = piecePositions.GetLocalPosition(position);
+                        piece.localScale = prefab.transform.localScale;
                     }
                 }
+            }
+        }
+
+        internal IEnumerator AnimateMove(TablutGameMode gameMode, BoardPosition from, BoardPosition to,
+            IReadOnlyList<CapturedPiece> captures)
+        {
+            GameObject movingPiece = pieces[from.X, from.Y];
+            if (movingPiece != null)
+            {
+                yield return SlidePiece(movingPiece.transform, from, to);
+
+                // Keep the same piece object when the square changes.
+                pieces[to.X, to.Y] = movingPiece;
+                pieces[from.X, from.Y] = null;
+                displayedPieces[to.X, to.Y] = displayedPieces[from.X, from.Y];
+                displayedPieces[from.X, from.Y] = TablutPieceType.Empty;
+            }
+
+            if (captures.Count > 0)
+            {
+                yield return AnimateCaptures(captures);
+            }
+
+            ShowPieces(gameMode);
+        }
+
+        private IEnumerator SlidePiece(Transform piece, BoardPosition from, BoardPosition to)
+        {
+            Vector3 origin = piece.localPosition;
+            Vector3 destination = piecePositions.GetLocalPosition(to);
+            int distance = Mathf.Abs(to.X - from.X) + Mathf.Abs(to.Y - from.Y);
+            float duration = Mathf.Min(0.16f + distance * 0.04f, 0.36f);
+
+            for (float elapsed = 0.0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+            {
+                float progress = Mathf.SmoothStep(0.0f, 1.0f, elapsed / duration);
+                piece.localPosition = Vector3.Lerp(origin, destination, progress);
+                yield return null;
+            }
+
+            piece.localPosition = destination;
+        }
+
+        private IEnumerator AnimateCaptures(IReadOnlyList<CapturedPiece> captures)
+        {
+            for (float elapsed = 0.0f; elapsed < CaptureDuration; elapsed += Time.unscaledDeltaTime)
+            {
+                float progress = elapsed / CaptureDuration;
+                foreach (CapturedPiece capture in captures)
+                {
+                    BoardPosition position = capture.Position;
+                    GameObject piece = pieces[position.X, position.Y];
+                    if (piece == null)
+                    {
+                        continue;
+                    }
+
+                    Vector3 scale = GetPrefab(capture.PieceType).transform.localScale;
+                    if (capture.PieceType == TablutPieceType.WhiteKing)
+                    {
+                        // The captured king stays on the board.
+                        piece.transform.localScale = scale * (1.0f - 0.3f * Mathf.Sin(progress * Mathf.PI));
+                    }
+                    else
+                    {
+                        piece.transform.localScale = scale * (1.0f - progress);
+                        piece.transform.localPosition = piecePositions.GetLocalPosition(position)
+                            + Vector3.up * (0.08f * progress);
+                    }
+                }
+
+                yield return null;
             }
         }
 

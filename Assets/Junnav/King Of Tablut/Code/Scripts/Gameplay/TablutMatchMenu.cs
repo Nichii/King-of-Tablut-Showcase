@@ -53,7 +53,7 @@ namespace Junnav.KingOfTablut
             playLocal.onClick.AddListener(() => StartMatch(false));
             playComputer.onClick.AddListener(() => StartMatch(true));
             startTutorial.onClick.AddListener(OpenTutorial);
-            resume.onClick.AddListener(() => Show(Screen.Match));
+            resume.onClick.AddListener(ResumeMatch);
             restart.onClick.AddListener(RestartMatch);
             pauseTutorial.onClick.AddListener(OpenTutorial);
             pauseMainMenu.onClick.AddListener(() => Show(Screen.Start));
@@ -90,6 +90,12 @@ namespace Junnav.KingOfTablut
         {
             Show(Screen.Match);
             match.StartMatch(computerDefender);
+        }
+
+        private void ResumeMatch()
+        {
+            Show(Screen.Match);
+            match.ResumeMatch();
         }
 
         private void RestartMatch()

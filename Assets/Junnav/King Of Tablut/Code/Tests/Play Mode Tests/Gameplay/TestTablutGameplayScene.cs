@@ -38,17 +38,57 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             Assert.AreEqual(1, GetPiecesAt(piecePositions, from).Length);
             Assert.AreEqual(0, GetPiecesAt(piecePositions, to).Length);
 
+            GameObject movingPawn = GetPiecesAt(piecePositions, from)[0];
+            Vector3 origin = movingPawn.transform.localPosition;
+            Vector3 destination = piecePositions.GetLocalPosition(to);
             ClickSquare(boardView, piecePositions, camera, to);
-            yield return null;
+
+            AssertFeedback("Attackers to move", "Move in progress.");
+            Assert.AreEqual(origin, movingPawn.transform.localPosition);
+            Assert.AreEqual(0, GetPiecesAt(piecePositions, to).Length);
+            yield return WaitForBoard(() => movingPawn.transform.localPosition != origin);
+            float traveled = Vector3.Distance(movingPawn.transform.localPosition, origin);
+            Assert.Greater(traveled, 0.0f);
+            Assert.Less(traveled, Vector3.Distance(origin, destination));
+
+            ClickSquare(boardView, piecePositions, camera, new BoardPosition(4, 2));
+            yield return WaitForBoard(() => GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text
+                == "Defenders to move");
+            Assert.IsFalse(System.Array.Exists(piecePositions.GetComponentsInChildren<LineRenderer>(),
+                marker => marker.gameObject.activeInHierarchy));
 
             Assert.AreEqual(0, GetPiecesAt(piecePositions, from).Length);
-            Assert.AreEqual(1, GetPiecesAt(piecePositions, to).Length);
+            Assert.AreSame(movingPawn, GetPiecesAt(piecePositions, to)[0]);
             AssertFeedback("Defenders to move", "Select a piece to see its moves.");
 
             yield return RestartMatch();
             yield return null;
 
             Assert.AreEqual(1, GetPiecesAt(piecePositions, from).Length);
+            Assert.AreEqual(0, GetPiecesAt(piecePositions, to).Length);
+            AssertFeedback("Attackers to move", "Select a piece to see its moves.");
+        }
+
+        [UnityTest]
+        public IEnumerator RestartRestoresAnAnimatingPiece()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
+            BoardPosition from = new(0, 3);
+            BoardPosition to = new(0, 0);
+            GameObject pawn = GetPiecesAt(piecePositions, from)[0];
+            Vector3 origin = pawn.transform.localPosition;
+            ClickSquare(boardView, piecePositions, Camera.main, from);
+            ClickSquare(boardView, piecePositions, Camera.main, to);
+            yield return WaitForBoard(() => pawn.transform.localPosition != origin);
+
+            Object.FindFirstObjectByType<TablutMatchController>().RestartMatch();
+            yield return new WaitForSecondsRealtime(0.55f);
+
+            Assert.AreSame(pawn, GetPiecesAt(piecePositions, from)[0]);
             Assert.AreEqual(0, GetPiecesAt(piecePositions, to).Length);
             AssertFeedback("Attackers to move", "Select a piece to see its moves.");
         }
@@ -65,28 +105,52 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             Camera camera = Camera.main;
 
             // Set up captures in two directions from (3, 3).
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(0, 5), new BoardPosition(3, 5));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 6), new BoardPosition(5, 6));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(8, 3), new BoardPosition(5, 3));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(5, 6), new BoardPosition(4, 6));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(3, 0), new BoardPosition(3, 3));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(0, 5), new BoardPosition(3, 5));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 6), new BoardPosition(5, 6));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(8, 3), new BoardPosition(5, 3));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(5, 6), new BoardPosition(4, 6));
+            BoardPosition firstCapture = new(3, 4);
+            BoardPosition secondCapture = new(4, 3);
+            GameObject firstPawn = GetPiecesAt(piecePositions, firstCapture)[0];
+            GameObject secondPawn = GetPiecesAt(piecePositions, secondCapture)[0];
+            Vector3 firstScale = firstPawn.transform.localScale;
+            Vector3 secondScale = secondPawn.transform.localScale;
+            ClickSquare(boardView, piecePositions, camera, new BoardPosition(3, 0));
+            ClickSquare(boardView, piecePositions, camera, new BoardPosition(3, 3));
 
-            Assert.AreEqual(0, GetPiecesAt(piecePositions, new BoardPosition(3, 4)).Length);
-            Assert.AreEqual(0, GetPiecesAt(piecePositions, new BoardPosition(4, 3)).Length);
+            Assert.IsTrue(firstPawn.activeSelf);
+            Assert.IsTrue(secondPawn.activeSelf);
+            yield return WaitForBoard(() => firstPawn != null && firstPawn.transform.localScale != firstScale);
+            Assert.IsTrue(firstPawn.activeSelf);
+            Assert.IsTrue(secondPawn.activeSelf);
+            Assert.Less(firstPawn.transform.localScale.sqrMagnitude, firstScale.sqrMagnitude);
+            Assert.Less(secondPawn.transform.localScale.sqrMagnitude, secondScale.sqrMagnitude);
+            yield return WaitForBoard(() => firstPawn == null && secondPawn == null);
+
+            Assert.AreEqual(0, GetPiecesAt(piecePositions, firstCapture).Length);
+            Assert.AreEqual(0, GetPiecesAt(piecePositions, secondCapture).Length);
             AssertFeedback("Defenders to move", "2 defenders were captured.");
 
             // Clear the remaining squares next to the throne and surround the king.
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(5, 4), new BoardPosition(5, 6));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(5, 3), new BoardPosition(5, 4));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 5), new BoardPosition(6, 5));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(3, 5), new BoardPosition(4, 5));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(6, 5), new BoardPosition(6, 6));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(3, 3), new BoardPosition(3, 4));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 2), new BoardPosition(5, 2));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 1), new BoardPosition(4, 3));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(5, 4), new BoardPosition(5, 6));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(5, 3), new BoardPosition(5, 4));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 5), new BoardPosition(6, 5));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(3, 5), new BoardPosition(4, 5));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(6, 5), new BoardPosition(6, 6));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(3, 3), new BoardPosition(3, 4));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 2), new BoardPosition(5, 2));
+            GameObject king = GetPiecesAt(piecePositions, TablutBoard.CastleSquare)[0];
+            Vector3 kingScale = king.transform.localScale;
+            ClickSquare(boardView, piecePositions, camera, new BoardPosition(4, 1));
+            ClickSquare(boardView, piecePositions, camera, new BoardPosition(4, 3));
+
+            yield return WaitForBoard(() => king.transform.localScale != kingScale);
+            Assert.IsNull(GameObject.Find("Result Title"));
+            yield return WaitForBoard(() => GameObject.Find("Result Title") != null);
 
             AssertFeedback("Attackers win", "The attackers captured the king.");
-            Assert.AreEqual(1, GetPiecesAt(piecePositions, TablutBoard.CastleSquare).Length);
+            Assert.AreSame(king, GetPiecesAt(piecePositions, TablutBoard.CastleSquare)[0]);
+            Assert.AreEqual(kingScale, king.transform.localScale);
             Assert.AreEqual("Attackers win", GameObject.Find("Result Title").GetComponent<TMP_Text>().text);
             yield return Navigate("Main Menu");
             Assert.IsNotNull(GameObject.Find("Play Local"));
@@ -103,17 +167,17 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
             Camera camera = Camera.main;
 
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(0, 3), new BoardPosition(0, 2));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 3), new BoardPosition(6, 3));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(3, 0), new BoardPosition(3, 3));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 2), new BoardPosition(3, 2));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(0, 3), new BoardPosition(0, 2));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 3), new BoardPosition(6, 3));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(3, 0), new BoardPosition(3, 3));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 2), new BoardPosition(3, 2));
 
             AssertFeedback("Attackers to move", "An attacker was captured.");
 
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(8, 3), new BoardPosition(8, 2));
-            MovePiece(boardView, piecePositions, camera, TablutBoard.CastleSquare, new BoardPosition(4, 2));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(8, 2), new BoardPosition(8, 3));
-            MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 2), new BoardPosition(8, 2));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(8, 3), new BoardPosition(8, 2));
+            yield return MovePiece(boardView, piecePositions, camera, TablutBoard.CastleSquare, new BoardPosition(4, 2));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(8, 2), new BoardPosition(8, 3));
+            yield return MovePiece(boardView, piecePositions, camera, new BoardPosition(4, 2), new BoardPosition(8, 2));
 
             AssertFeedback("Defenders win", "The king reached the edge.");
             Assert.AreEqual("Defenders win", GameObject.Find("Result Title").GetComponent<TMP_Text>().text);
@@ -148,9 +212,25 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             for (int i = 0; i < 2; i++)
             {
                 yield return RestartMatch();
-                MovePiece(boardView, piecePositions, camera, from, to);
+                GameObject computerPawn = GetPiecesAt(piecePositions, reply.From)[0];
+                Vector3 computerOrigin = computerPawn.transform.localPosition;
+                ClickSquare(boardView, piecePositions, camera, from);
+                ClickSquare(boardView, piecePositions, camera, to);
+                Assert.AreEqual(computerOrigin, computerPawn.transform.localPosition);
+                if (i == 0)
+                {
+                    Object.FindFirstObjectByType<TablutMatchMenu>().OpenPause();
+                    yield return WaitForBoard(() => GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text
+                        == "Defenders to move");
+                    Assert.AreSame(computerPawn, GetPiecesAt(piecePositions, reply.From)[0]);
+                    yield return Navigate("Resume");
+                }
 
-                Assert.AreEqual("Attackers to move", GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text);
+                yield return WaitForBoard(() => GetPiecesAt(piecePositions, reply.To).Length == 1);
+                yield return WaitForBoard(() => GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text
+                    == "Attackers to move");
+
+                Assert.AreSame(computerPawn, GetPiecesAt(piecePositions, reply.To)[0]);
                 Assert.AreEqual(0, GetPiecesAt(piecePositions, reply.From).Length);
                 Assert.AreEqual(1, GetPiecesAt(piecePositions, reply.To).Length);
             }
@@ -185,7 +265,7 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
                 Assert.AreEqual(1, GetPiecesAt(piecePositions, from).Length);
                 Assert.AreEqual(0, GetPiecesAt(piecePositions, edge).Length);
 
-                MovePiece(boardView, piecePositions, camera, from, edge);
+                yield return MovePiece(boardView, piecePositions, camera, from, edge);
                 AssertFeedback("Defenders win", "The king reached the edge.");
                 Assert.AreEqual(1, GetPiecesAt(piecePositions, edge).Length);
             }
@@ -204,7 +284,7 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
             BoardPosition from = new(0, 3);
             BoardPosition to = new(0, 2);
-            MovePiece(boardView, piecePositions, Camera.main, from, to);
+            yield return MovePiece(boardView, piecePositions, Camera.main, from, to);
             AssertFeedback("Defenders to move", "Select a piece to see its moves.");
 
             TablutScenario scenario = ScriptableObject.CreateInstance<TablutScenario>();
@@ -286,7 +366,7 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
             BoardPosition from = new(0, 3);
             BoardPosition to = new(0, 2);
-            MovePiece(boardView, piecePositions, Camera.main, from, to);
+            yield return MovePiece(boardView, piecePositions, Camera.main, from, to);
             yield return Navigate("Menu");
             Assert.IsFalse(hud.enabled);
             yield return Navigate("How to Play");
@@ -304,6 +384,12 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             yield return Navigate("Menu");
             yield return Navigate("Main Menu");
             Assert.IsNotNull(GameObject.Find("Play Local"));
+        }
+
+        private static IEnumerator WaitForBoard(System.Func<bool> condition)
+        {
+            yield return new WaitUntil(condition, System.TimeSpan.FromSeconds(3),
+                () => Assert.Fail("The board did not finish updating."));
         }
 
         private static IEnumerator Navigate(string name)
@@ -337,12 +423,15 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             Assert.AreEqual(move, moveText.text);
         }
 
-        private static void MovePiece(TablutBoardView boardView, SetupPiecePositions piecePositions, Camera camera,
+        private static IEnumerator MovePiece(TablutBoardView boardView, SetupPiecePositions piecePositions, Camera camera,
             BoardPosition from, BoardPosition to)
         {
             Assert.AreEqual(1, GetPiecesAt(piecePositions, from).Length, $"No piece to move at {from}.");
+            TMP_Text turn = GameObject.Find("Attackers to move").GetComponent<TMP_Text>();
+            string previousTurn = turn.text;
             ClickSquare(boardView, piecePositions, camera, from);
             ClickSquare(boardView, piecePositions, camera, to);
+            yield return WaitForBoard(() => turn.text != previousTurn);
             Assert.AreEqual(0, GetPiecesAt(piecePositions, from).Length, $"Piece did not move from {from} to {to}.");
         }
 

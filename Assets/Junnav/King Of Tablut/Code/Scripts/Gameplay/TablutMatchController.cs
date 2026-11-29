@@ -1,3 +1,4 @@
+using System.Collections;
 using Junnav.KingOfTablut.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -18,15 +19,27 @@ namespace Junnav.KingOfTablut
         private TablutGameMode gameMode;
         private RandomTablutOpponent opponent;
         private BoardPosition? selectedSquare;
+        private Coroutine moveAnimation;
+        private MoveResult? pendingMove;
 
         private void OnEnable()
         {
             boardView.SquareClicked += SelectSquare;
+            if (pendingMove.HasValue)
+            {
+                boardView.ShowPieces(gameMode);
+                FinishMove(pendingMove.Value);
+            }
+            else if (gameMode != null)
+            {
+                ResumeMatch();
+            }
         }
 
         private void OnDisable()
         {
             boardView.SquareClicked -= SelectSquare;
+            StopMoveAnimation();
         }
 
         private void Start()
@@ -43,6 +56,8 @@ namespace Junnav.KingOfTablut
 
         public void RestartMatch()
         {
+            StopMoveAnimation();
+            pendingMove = null;
             gameMode = CreateMatch();
             opponent = playAgainstComputer ? new RandomTablutOpponent(opponentSeed) : null;
             selectedSquare = null;
@@ -50,9 +65,23 @@ namespace Junnav.KingOfTablut
             boardView.ShowPieces(gameMode);
             UpdateTurnText(gameMode.GameState);
             moveText.text = "Select a piece to see its moves.";
-            if (menu == null || menu.IsPlaying)
+            ResumeMatch();
+        }
+
+        internal void ResumeMatch()
+        {
+            if (!pendingMove.HasValue && isActiveAndEnabled && (menu == null || menu.IsPlaying))
             {
                 PlayComputerTurn();
+            }
+        }
+
+        private void StopMoveAnimation()
+        {
+            if (moveAnimation != null)
+            {
+                StopCoroutine(moveAnimation);
+                moveAnimation = null;
             }
         }
 
@@ -73,7 +102,8 @@ namespace Junnav.KingOfTablut
 
         private void SelectSquare(BoardPosition position)
         {
-            if ((menu != null && !menu.IsPlaying) || gameMode.GameState != GameState.Playing || IsComputerTurn())
+            if (pendingMove.HasValue || (menu != null && !menu.IsPlaying)
+                || gameMode.GameState != GameState.Playing || IsComputerTurn())
             {
                 return;
             }
@@ -101,10 +131,7 @@ namespace Junnav.KingOfTablut
                 return;
             }
 
-            if (TryMovePiece(selectedSquare.Value, position))
-            {
-                PlayComputerTurn();
-            }
+            TryMovePiece(selectedSquare.Value, position);
         }
 
         private bool IsComputerTurn()
@@ -129,18 +156,33 @@ namespace Junnav.KingOfTablut
             }
         }
 
-        private bool TryMovePiece(BoardPosition from, BoardPosition to)
+        private void TryMovePiece(BoardPosition from, BoardPosition to)
         {
             MoveResult result = gameMode.MovePieceWithResult(from, to);
             if (!result.Succeeded)
             {
                 moveText.text = GetInvalidMoveText(result.RejectionReason);
-                return false;
+                return;
             }
 
             selectedSquare = null;
             boardView.ClearSelection();
-            boardView.ShowPieces(gameMode);
+            moveText.text = "Move in progress.";
+            pendingMove = result;
+            moveAnimation = StartCoroutine(AnimateMove(from, to, result));
+        }
+
+        private IEnumerator AnimateMove(BoardPosition from, BoardPosition to, MoveResult result)
+        {
+            yield return boardView.AnimateMove(gameMode, from, to, result.Captures);
+
+            moveAnimation = null;
+            FinishMove(result);
+        }
+
+        private void FinishMove(MoveResult result)
+        {
+            pendingMove = null;
             UpdateTurnText(result.GameState);
 
             int captureCount = result.Captures.Count;
@@ -158,8 +200,10 @@ namespace Junnav.KingOfTablut
             {
                 menu?.ShowResult(result.GameState);
             }
-
-            return true;
+            else
+            {
+                ResumeMatch();
+            }
         }
 
         private void UpdateTurnText(GameState gameState)
