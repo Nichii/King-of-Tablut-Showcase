@@ -810,7 +810,7 @@ RectTransform:
   - {fileID: 5925779440789819229}
   - {fileID: 4153625153451417529}
   - {fileID: 3920197233442754951}
-  m_Father: {fileID: 2133963881032454091}
+  m_Father: {fileID: 3374652485499613309}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -1876,7 +1876,7 @@ RectTransform:
   - {fileID: 2503978882051929350}
   - {fileID: 4040986641748373629}
   - {fileID: 2241132513678709093}
-  m_Father: {fileID: 2133963881032454091}
+  m_Father: {fileID: 3374652485499613309}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -2541,6 +2541,7 @@ GameObject:
   - component: {fileID: 5019907017942507519}
   - component: {fileID: 2784115035119344993}
   - component: {fileID: 3888804462366373288}
+  - component: {fileID: 4071979369361075154}
   m_Layer: 0
   m_Name: Tablut Menus
   m_TagString: Untagged
@@ -2561,10 +2562,8 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8405990403083700468}
-  - {fileID: 2662092129551593740}
-  - {fileID: 564084057254178988}
-  - {fileID: 8597714086420011482}
-  - {fileID: 8707285012321930916}
+  - {fileID: 3374652485499613309}
+  - {fileID: 1134623316532770389}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2647,33 +2646,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54da1cc4e7490354fbe7a9f531ddfe14, type: 3}
   m_Name:
   m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutMatchMenu
-  startPanel: {fileID: 2178768238944915152}
-  pausePanel: {fileID: 4884756762148595560}
-  tutorialPanel: {fileID: 7519944803338669222}
-  resultPanel: {fileID: 3831979699680645071}
   backdrop: {fileID: 4296162669136456936}
-  tutorialPages:
-  - {fileID: 3594956063466357582}
-  - {fileID: 5362681310742879384}
-  - {fileID: 3384753036440373302}
-  - {fileID: 5652868832390969473}
-  - {fileID: 285192911057527966}
-  - {fileID: 5350799332375904742}
-  playLocal: {fileID: 7192618148990696028}
-  playComputer: {fileID: 7004949655682327917}
-  startTutorial: {fileID: 2293700242957475910}
-  resume: {fileID: 2198821756088977869}
-  restart: {fileID: 3484857855472464633}
-  pauseTutorial: {fileID: 7796255166540700374}
-  pauseMainMenu: {fileID: 1547743200855491993}
-  tutorialBack: {fileID: 768092246007284133}
-  tutorialNext: {fileID: 7101821486836231186}
-  playAgain: {fileID: 3169642866189302001}
-  resultMainMenu: {fileID: 3655530209283186986}
-  tutorialNextLabel: {fileID: 1380416075804477559}
-  tutorialProgress: {fileID: 4571816924108873299}
-  resultTitle: {fileID: 2139523650872289877}
-  resultDetail: {fileID: 4477237449705711034}
+  desktopView: {fileID: 5829540755880833466}
+  compactView: {fileID: 7030082537897617564}
+  responsiveUI: {fileID: 4071979369361075154}
 --- !u!1 &4884756762148595560
 GameObject:
   m_ObjectHideFlags: 0
@@ -2710,7 +2686,7 @@ RectTransform:
   - {fileID: 465172363616123188}
   - {fileID: 3314846853526967729}
   - {fileID: 8593815335915245255}
-  m_Father: {fileID: 2133963881032454091}
+  m_Father: {fileID: 3374652485499613309}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -3661,7 +3637,7 @@ RectTransform:
   - {fileID: 8514745279799038898}
   - {fileID: 7592853476136364137}
   - {fileID: 3716335387228070117}
-  m_Father: {fileID: 2133963881032454091}
+  m_Father: {fileID: 3374652485499613309}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -35595,3 +35571,208 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4071979369361075154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4873467640496044593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4202509033141d197748d3bfba1d407, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutResponsiveUI
+  compactBelow: {x: 720, y: 500}
+--- !u!1 &8799081939381713072
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3374652485499613309}
+  - component: {fileID: 5829540755880833466}
+  m_Layer: 0
+  m_Name: Desktop Menus
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &3374652485499613309
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8799081939381713072}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2662092129551593740}
+  - {fileID: 564084057254178988}
+  - {fileID: 8597714086420011482}
+  - {fileID: 8707285012321930916}
+  m_Father: {fileID: 2133963881032454091}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &5829540755880833466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8799081939381713072}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b40ac69759b453699550763fbba12de, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutMenuView
+  startPanel: {fileID: 2178768238944915152}
+  pausePanel: {fileID: 4884756762148595560}
+  tutorialPanel: {fileID: 7519944803338669222}
+  resultPanel: {fileID: 3831979699680645071}
+  tutorialPages:
+  - {fileID: 3594956063466357582}
+  - {fileID: 5362681310742879384}
+  - {fileID: 3384753036440373302}
+  - {fileID: 5652868832390969473}
+  - {fileID: 285192911057527966}
+  - {fileID: 5350799332375904742}
+  tutorialScroll: {fileID: 0}
+  playLocal: {fileID: 7192618148990696028}
+  playComputer: {fileID: 7004949655682327917}
+  startTutorial: {fileID: 2293700242957475910}
+  resume: {fileID: 2198821756088977869}
+  restart: {fileID: 3484857855472464633}
+  pauseTutorial: {fileID: 7796255166540700374}
+  pauseMainMenu: {fileID: 1547743200855491993}
+  tutorialBack: {fileID: 768092246007284133}
+  tutorialNext: {fileID: 7101821486836231186}
+  playAgain: {fileID: 3169642866189302001}
+  resultMainMenu: {fileID: 3655530209283186986}
+  tutorialNextLabel: {fileID: 1380416075804477559}
+  tutorialProgress: {fileID: 4571816924108873299}
+  resultTitle: {fileID: 2139523650872289877}
+  resultDetail: {fileID: 4477237449705711034}
+--- !u!1001 &5479700393108400790
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2133963881032454091}
+    m_Modifications:
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8910921219700158151, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+      propertyPath: m_Name
+      value: Tablut Compact Menus
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+--- !u!224 &1134623316532770389 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4878862519000947907, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+  m_PrefabInstance: {fileID: 5479700393108400790}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7030082537897617564 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3279764758275490314, guid: e2e662ff1ad6c3f488ffc94e858e27df, type: 3}
+  m_PrefabInstance: {fileID: 5479700393108400790}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b40ac69759b453699550763fbba12de, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutMenuView

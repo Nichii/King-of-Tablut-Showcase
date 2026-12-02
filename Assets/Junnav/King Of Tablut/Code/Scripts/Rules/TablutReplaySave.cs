@@ -40,6 +40,7 @@ namespace Junnav.KingOfTablut.Gameplay
                 save.Append('\n');
             }
 
+            // WriteMoves appends each move as the replay validates it, so the input is read only once.
             if (!TablutReplay.TryApplyMoves(match, WriteMoves(save, moves), out var failure))
             {
                 throw new ArgumentException(GetMoveError(failure.Value), nameof(moves));

@@ -69,6 +69,7 @@ namespace Junnav.KingOfTablut
                 layout[piece.x, piece.y] = piece.pieceType;
             }
 
+            // Check the assembled board with the same rules used when a match starts.
             TablutGameMode match;
             try
             {

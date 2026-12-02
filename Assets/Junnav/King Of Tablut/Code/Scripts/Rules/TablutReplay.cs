@@ -28,6 +28,7 @@ namespace Junnav.KingOfTablut.Gameplay
                 return false;
             }
 
+            // Publish the replay only after every move has been validated in order.
             gameMode = replay;
             return true;
         }

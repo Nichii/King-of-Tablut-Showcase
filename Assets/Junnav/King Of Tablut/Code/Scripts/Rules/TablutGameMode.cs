@@ -156,7 +156,7 @@ namespace Junnav.KingOfTablut.Gameplay
 
             TablutPieceType currentPieceType = gameBoard.GetPiece(from);
 
-            // Now move the piece
+            // Captures are evaluated from the destination after the mover has left its starting square.
             gameBoard.SetPiece(TablutPieceType.Empty, from);
             gameBoard.SetPiece(currentPieceType, to);
 
@@ -264,6 +264,7 @@ namespace Junnav.KingOfTablut.Gameplay
             return destinationBlocker;
         }
 
+        // Destination previews and move validation share the same blockers.
         private InvalidMoveMessage GetBlockingReason(BoardPosition square)
         {
             if (gameBoard.GetPiece(square) != TablutPieceType.Empty)
@@ -340,6 +341,7 @@ namespace Junnav.KingOfTablut.Gameplay
 
                         if (isWhiteKingCaptured)
                         {
+                            // Keep the king on the final board so the view can show where it was captured.
                             return new CapturedPiece(pieceType, capturePos);
                         }
                     }

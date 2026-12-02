@@ -1,0 +1,90 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Junnav.KingOfTablut
+{
+    public sealed class TablutMenuView : MonoBehaviour
+    {
+        [SerializeField] private GameObject startPanel;
+        [SerializeField] private GameObject pausePanel;
+        [SerializeField] private GameObject tutorialPanel;
+        [SerializeField] private GameObject resultPanel;
+        [SerializeField] private GameObject[] tutorialPages;
+        [SerializeField] private ScrollRect tutorialScroll;
+
+        [SerializeField] private Button playLocal;
+        [SerializeField] private Button playComputer;
+        [SerializeField] private Button startTutorial;
+        [SerializeField] private Button resume;
+        [SerializeField] private Button restart;
+        [SerializeField] private Button pauseTutorial;
+        [SerializeField] private Button pauseMainMenu;
+        [SerializeField] private Button tutorialBack;
+        [SerializeField] private Button tutorialNext;
+        [SerializeField] private Button playAgain;
+        [SerializeField] private Button resultMainMenu;
+        [SerializeField] private TMP_Text tutorialNextLabel;
+        [SerializeField] private TMP_Text tutorialProgress;
+        [SerializeField] private TMP_Text resultTitle;
+        [SerializeField] private TMP_Text resultDetail;
+
+        internal int TutorialPageCount => tutorialPages.Length;
+
+        internal void Bind(TablutMatchMenu menu)
+        {
+            playLocal.onClick.AddListener(() => menu.StartMatch(false));
+            playComputer.onClick.AddListener(() => menu.StartMatch(true));
+            startTutorial.onClick.AddListener(menu.OpenTutorial);
+            resume.onClick.AddListener(menu.ResumeMatch);
+            restart.onClick.AddListener(menu.RestartMatch);
+            pauseTutorial.onClick.AddListener(menu.OpenTutorial);
+            pauseMainMenu.onClick.AddListener(menu.ReturnToStart);
+            tutorialBack.onClick.AddListener(menu.PreviousPage);
+            tutorialNext.onClick.AddListener(menu.NextPage);
+            playAgain.onClick.AddListener(menu.RestartMatch);
+            resultMainMenu.onClick.AddListener(menu.ReturnToStart);
+        }
+
+        internal Button Show(TablutMatchMenu.Screen screen)
+        {
+            startPanel.SetActive(screen == TablutMatchMenu.Screen.Start);
+            pausePanel.SetActive(screen == TablutMatchMenu.Screen.Pause);
+            tutorialPanel.SetActive(screen == TablutMatchMenu.Screen.Tutorial);
+            resultPanel.SetActive(screen == TablutMatchMenu.Screen.Result);
+
+            return screen switch
+            {
+                TablutMatchMenu.Screen.Start => playLocal,
+                TablutMatchMenu.Screen.Pause => resume,
+                TablutMatchMenu.Screen.Tutorial => tutorialNext,
+                TablutMatchMenu.Screen.Result => playAgain,
+                _ => null
+            };
+        }
+
+        internal void ShowPage(int page)
+        {
+            for (int i = 0; i < tutorialPages.Length; i++)
+            {
+                tutorialPages[i].SetActive(i == page);
+            }
+
+            tutorialProgress.text = $"{page + 1} / {tutorialPages.Length}";
+            tutorialNextLabel.text = page == tutorialPages.Length - 1 ? "Done" : "Next";
+            if (tutorialScroll != null)
+            {
+                // Assign the active page as the scroll content so its own layout determines the scroll range.
+                tutorialScroll.StopMovement();
+                tutorialScroll.content = (RectTransform)tutorialPages[page].transform;
+                tutorialScroll.content.anchoredPosition = Vector2.zero;
+            }
+        }
+
+        internal void SetResult(bool defendersWon)
+        {
+            resultTitle.text = defendersWon ? "Defenders win" : "Attackers win";
+            resultDetail.text = defendersWon ? "The king reached the edge." : "The attackers captured the king.";
+        }
+    }
+}

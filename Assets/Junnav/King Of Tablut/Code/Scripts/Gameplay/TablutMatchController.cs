@@ -1,6 +1,5 @@
 using System.Collections;
 using Junnav.KingOfTablut.Gameplay;
-using TMPro;
 using UnityEngine;
 
 namespace Junnav.KingOfTablut
@@ -8,13 +7,11 @@ namespace Junnav.KingOfTablut
     public class TablutMatchController : MonoBehaviour
     {
         [SerializeField] private TablutBoardView boardView;
-        [SerializeField] private TMP_Text turnText;
-        [SerializeField] private TMP_Text moveText;
         [SerializeField] private TablutScenario scenario;
         [SerializeField] private bool playAgainstComputer;
         [SerializeField] private int opponentSeed;
         [SerializeField] private TablutMatchMenu menu;
-        [SerializeField] private Canvas matchHud;
+        [SerializeField] private TablutMatchHud matchHud;
 
         private TablutGameMode gameMode;
         private RandomTablutOpponent opponent;
@@ -25,6 +22,7 @@ namespace Junnav.KingOfTablut
         private void OnEnable()
         {
             boardView.SquareClicked += SelectSquare;
+            // If the view was disabled mid-move, the rules have already applied the move.
             if (pendingMove.HasValue)
             {
                 boardView.ShowPieces(gameMode);
@@ -44,7 +42,11 @@ namespace Junnav.KingOfTablut
 
         private void Start()
         {
-            menu?.Bind(this, matchHud);
+            if (menu != null)
+            {
+                matchHud?.Bind(menu);
+                menu.Bind(this, matchHud);
+            }
             RestartMatch();
         }
 
@@ -64,7 +66,7 @@ namespace Junnav.KingOfTablut
             boardView.ClearSelection();
             boardView.ShowPieces(gameMode);
             UpdateTurnText(gameMode.GameState);
-            moveText.text = "Select a piece to see its moves.";
+            matchHud?.ShowFeedback("Select a piece to see its moves.");
             ResumeMatch();
         }
 
@@ -112,7 +114,7 @@ namespace Junnav.KingOfTablut
             {
                 selectedSquare = null;
                 boardView.ClearSelection();
-                moveText.text = "Select a piece to see its moves.";
+                matchHud?.ShowFeedback("Select a piece to see its moves.");
                 return;
             }
 
@@ -121,13 +123,13 @@ namespace Junnav.KingOfTablut
                 selectedSquare = position;
                 System.Collections.Generic.IReadOnlyList<BoardPosition> destinations = gameMode.GetLegalDestinations(position);
                 boardView.ShowSelection(position, destinations);
-                moveText.text = destinations.Count == 0 ? "This piece has no legal moves." : "Select a marked square.";
+                matchHud?.ShowFeedback(destinations.Count == 0 ? "This piece has no legal moves." : "Select a marked square.");
                 return;
             }
 
             if (!selectedSquare.HasValue)
             {
-                moveText.text = "Select one of your pieces first.";
+                matchHud?.ShowFeedback("Select one of your pieces first.");
                 return;
             }
 
@@ -152,7 +154,7 @@ namespace Junnav.KingOfTablut
             }
             else
             {
-                moveText.text = "The computer has no legal moves.";
+                matchHud?.ShowFeedback("The computer has no legal moves.");
             }
         }
 
@@ -161,13 +163,14 @@ namespace Junnav.KingOfTablut
             MoveResult result = gameMode.MovePieceWithResult(from, to);
             if (!result.Succeeded)
             {
-                moveText.text = GetInvalidMoveText(result.RejectionReason);
+                matchHud?.ShowFeedback(GetInvalidMoveText(result.RejectionReason));
                 return;
             }
 
             selectedSquare = null;
             boardView.ClearSelection();
-            moveText.text = "Move in progress.";
+            matchHud?.ShowFeedback("Move in progress.");
+            // Wait for the animation before letting either side act on the new turn.
             pendingMove = result;
             moveAnimation = StartCoroutine(AnimateMove(from, to, result));
         }
@@ -186,7 +189,7 @@ namespace Junnav.KingOfTablut
             UpdateTurnText(result.GameState);
 
             int captureCount = result.Captures.Count;
-            moveText.text = result.Message switch
+            matchHud?.ShowFeedback(result.Message switch
             {
                 MoveMessage.CapturedDefenderKing => "The attackers captured the king.",
                 MoveMessage.CapturedDefenderPawn when captureCount > 1 => $"{captureCount} defenders were captured.",
@@ -194,7 +197,7 @@ namespace Junnav.KingOfTablut
                 MoveMessage.CapturedAttackerPawn when captureCount > 1 => $"{captureCount} attackers were captured.",
                 MoveMessage.CapturedAttackerPawn => "An attacker was captured.",
                 _ => result.GameState == GameState.WhiteWon ? "The king reached the edge." : "Select a piece to see its moves."
-            };
+            });
 
             if (result.GameState != GameState.Playing)
             {
@@ -208,12 +211,12 @@ namespace Junnav.KingOfTablut
 
         private void UpdateTurnText(GameState gameState)
         {
-            turnText.text = gameState switch
+            matchHud?.ShowTurn(gameState switch
             {
                 GameState.BlackWon => "Attackers win",
                 GameState.WhiteWon => "Defenders win",
                 _ => gameMode.CurrentPlayer == TablutPlayer.Attacker ? "Attackers to move" : "Defenders to move"
-            };
+            });
         }
 
         private static string GetInvalidMoveText(InvalidMoveMessage message)

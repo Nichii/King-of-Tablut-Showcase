@@ -30,6 +30,7 @@ namespace Junnav.KingOfTablut
                 return;
             }
 
+            // Use the board's hit point so mouse clicks and touches go through the same square mapping.
             BoardPosition position = piecePositions.GetBoardPosition(eventData.pointerCurrentRaycast.worldPosition);
             if (position.X >= 0 && position.X < TablutBoard.TotalHorizontalSquares
                 && position.Y >= 0 && position.Y < TablutBoard.TotalVerticalSquares)
@@ -40,6 +41,7 @@ namespace Junnav.KingOfTablut
 
         public void ShowPieces(TablutGameMode gameMode)
         {
+            // The rules own the board state. Keep a piece object when its square still has the same piece type.
             for (int x = 0; x < TablutBoard.TotalHorizontalSquares; x++)
             {
                 for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
@@ -100,6 +102,7 @@ namespace Junnav.KingOfTablut
             int distance = Mathf.Abs(to.X - from.X) + Mathf.Abs(to.Y - from.Y);
             float duration = Mathf.Min(0.16f + distance * 0.04f, 0.36f);
 
+            // Match feedback follows real time, including when the game time scale changes.
             for (float elapsed = 0.0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
                 float progress = Mathf.SmoothStep(0.0f, 1.0f, elapsed / duration);

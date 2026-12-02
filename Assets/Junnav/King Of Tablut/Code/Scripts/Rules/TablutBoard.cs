@@ -34,6 +34,7 @@ namespace Junnav.KingOfTablut.Gameplay
                 return false;
             }
 
+            // The board owns its squares, so later edits to the supplied layout cannot change a match.
             boardPositions = (TablutPieceType[,])customBoardPositions.Clone();
 
             return true;
@@ -41,6 +42,7 @@ namespace Junnav.KingOfTablut.Gameplay
 
         public TablutPieceType[,] GetBoardPositions()
         {
+            // Callers receive a snapshot they can inspect or modify independently.
             return (TablutPieceType[,])boardPositions.Clone();
         }
 
