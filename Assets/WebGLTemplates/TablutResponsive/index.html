@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <link rel="stylesheet" href="style.css">
+#if SHOW_DIAGNOSTICS
+    <link rel="stylesheet" href="<<<TemplateData/diagnostics.css>>>">
+    <script src="<<<TemplateData/diagnostics.js>>>"></script>
+#endif
+#if DEVELOPMENT_PLAYER
+    <script src="<<<TemplateData/profiler.js>>>"></script>
+#endif
+</head>
+<body>
+    <main id="unity-container">
+        <div id="unity-stage">
+            <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+            <div id="unity-loading" role="status">
+                <label for="unity-progress">Loading {{{ PRODUCT_NAME }}}</label>
+                <progress id="unity-progress" value="0" max="1"></progress>
+            </div>
+            <div id="unity-messages" aria-live="polite"></div>
+        </div>
+        <div id="unity-controls" hidden>
+            <button id="unity-fullscreen" type="button" hidden>Fullscreen</button>
+#if SHOW_DIAGNOSTICS
+            <button id="unity-diagnostics" type="button">Diagnostics</button>
+#endif
+        </div>
+    </main>
+    <script>
+        const container = document.getElementById("unity-container");
+        const canvas = document.getElementById("unity-canvas");
+        const loading = document.getElementById("unity-loading");
+        const progress = document.getElementById("unity-progress");
+        const messages = document.getElementById("unity-messages");
+        const controls = document.getElementById("unity-controls");
+        const fullscreen = document.getElementById("unity-fullscreen");
+
+        function showMessage(message, type) {
+            const banner = document.createElement("div");
+            banner.textContent = message;
+            banner.className = type === "error" ? "error" : "warning";
+            messages.appendChild(banner);
+
+            if (type === "warning") {
+                setTimeout(() => banner.remove(), 5000);
+            }
+        }
+
+        function showLoadError(error) {
+            loading.hidden = true;
+            showMessage(error, "error");
+        }
+
+        const buildUrl = "Build";
+        const config = {
+            arguments: [],
+            dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+            frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+            workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+            codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+            symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+            productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+            productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+            matchWebGLToCanvasSize: true,
+            showBanner: showMessage
+        };
+
+#if BACKGROUND_FILENAME
+        canvas.style.backgroundImage = "url('" + buildUrl + "/{{{ BACKGROUND_FILENAME.replace(/'/g, '%27') }}}')";
+#endif
+
+        if (document.fullscreenEnabled && container.requestFullscreen) {
+            fullscreen.hidden = false;
+            fullscreen.addEventListener("click", async () => {
+                try {
+                    if (document.fullscreenElement === container) {
+                        await document.exitFullscreen();
+                    } else {
+                        await container.requestFullscreen();
+                    }
+                    canvas.focus();
+                } catch {
+                    showMessage("Fullscreen is unavailable in this browser window.", "warning");
+                }
+            });
+            document.addEventListener("fullscreenchange", () => {
+                fullscreen.textContent = document.fullscreenElement === container ? "Exit fullscreen" : "Fullscreen";
+            });
+        }
+
+        const loader = document.createElement("script");
+        loader.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+        loader.addEventListener("error", () => showLoadError("The game could not load. Reload the page to try again."));
+        loader.addEventListener("load", async () => {
+            try {
+                const unityInstance = await createUnityInstance(canvas, config, value => progress.value = value);
+                loading.hidden = true;
+#if SHOW_DIAGNOSTICS
+                document.getElementById("unity-diagnostics").addEventListener("click", () => {
+                    unityDiagnostics.openDiagnosticsDiv(unityInstance.GetMetricsInfo);
+                });
+#endif
+#if DEVELOPMENT_PLAYER
+                controls.appendChild(unityProfiler.createButton(unityInstance));
+#endif
+                controls.hidden = !controls.querySelector(":scope > :not([hidden])");
+            } catch (error) {
+                showLoadError(error);
+            }
+        });
+        document.body.appendChild(loader);
+    </script>
+</body>
+</html>
