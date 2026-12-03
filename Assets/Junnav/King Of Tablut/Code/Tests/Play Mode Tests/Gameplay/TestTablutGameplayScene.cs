@@ -16,6 +16,60 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
     public class TestTablutGameplayScene
     {
         [UnityTest]
+        public IEnumerator KeepsTheBoardPlayableWhenTheViewportRotates()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
+            Camera camera = Camera.main;
+            camera.aspect = 16.0f / 9.0f;
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            yield return null;
+            Vector3 landscapePosition = camera.transform.position;
+            Quaternion landscapeRotation = camera.transform.rotation;
+
+            camera.aspect = 320.0f / 568.0f;
+            yield return null;
+
+            for (int x = 0; x < TablutBoard.TotalHorizontalSquares; x++)
+            {
+                for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
+                {
+                    BoardPosition square = new(x, y);
+                    Vector3 world = piecePositions.transform.TransformPoint(piecePositions.GetLocalPosition(square));
+                    Vector3 viewport = camera.WorldToViewportPoint(world);
+                    Assert.Greater(viewport.z, camera.nearClipPlane, $"Square {square} is behind the camera.");
+                    Assert.That(viewport.x, Is.InRange(0.01f, 0.99f), $"Square {square} is clipped horizontally.");
+                    Assert.That(viewport.y, Is.InRange(0.01f, 0.99f), $"Square {square} is clipped vertically.");
+                }
+            }
+
+            BoardPosition right = new(8, 3);
+            BoardPosition left = new(0, 3);
+            ClickSquare(boardView, piecePositions, camera, right);
+            AssertFeedback("Attackers to move", "Select a marked square.");
+            ClickSquare(boardView, piecePositions, camera, right);
+            ClickSquare(boardView, piecePositions, camera, left);
+            AssertFeedback("Attackers to move", "Select a marked square.");
+
+            camera.aspect = 16.0f / 9.0f;
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(landscapePosition, camera.transform.position);
+            Assert.AreEqual(landscapeRotation, camera.transform.rotation);
+            AssertFeedback("Attackers to move", "Select a marked square.");
+
+            BoardPosition destination = new(0, 2);
+            ClickSquare(boardView, piecePositions, camera, destination);
+            yield return WaitForBoard(() => GetPiecesAt(piecePositions, destination).Length == 1);
+            Assert.AreEqual(0, GetPiecesAt(piecePositions, left).Length);
+        }
+
+        [UnityTest]
         public IEnumerator CanPlayAnOpeningMove()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");

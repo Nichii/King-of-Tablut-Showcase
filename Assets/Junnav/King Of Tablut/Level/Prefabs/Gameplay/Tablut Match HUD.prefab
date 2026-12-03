@@ -1034,11 +1034,15 @@ MonoBehaviour:
     turn: {fileID: 4688786786795894078}
     feedback: {fileID: 7729089825763675333}
     menu: {fileID: 335354654314566564}
+    status: {fileID: 9180296225243987408}
+    feedbackPanel: {fileID: 0}
   compact:
     root: {fileID: 7811463150062393873}
     turn: {fileID: 1091194571101970117}
     feedback: {fileID: 1239115727276902332}
     menu: {fileID: 3124158120515850290}
+    status: {fileID: 4810295719343681854}
+    feedbackPanel: {fileID: 8781871357541532412}
 --- !u!1 &3047766230984566009
 GameObject:
   m_ObjectHideFlags: 0

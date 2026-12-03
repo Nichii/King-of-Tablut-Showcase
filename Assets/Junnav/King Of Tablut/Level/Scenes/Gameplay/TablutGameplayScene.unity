@@ -160,6 +160,7 @@ GameObject:
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
   - component: {fileID: 330585548}
+  - component: {fileID: 330585549}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1121,3 +1122,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aba9d1f769274245b600f905296f1531, type: 3}
   m_Name:
   m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutMatchHud
+--- !u!114 &330585549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0440405f57141d0aefa07ecbffe32d4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutBoardCamera
+  boardSurface: {fileID: 1982999563346238220}
+  boardModel: {fileID: 1982999563346238221}
+  matchHud: {fileID: 6431254526055159994}
+  pieceClearance: 0.25
+  viewportPadding: 0.025
+--- !u!23 &1982999563346238221 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 5660412106591625440, guid: 335895a58bb682040ba70aa7c05e2ae3, type: 3}
+  m_PrefabInstance: {fileID: 1982999563346238216}
+  m_PrefabAsset: {fileID: 0}
