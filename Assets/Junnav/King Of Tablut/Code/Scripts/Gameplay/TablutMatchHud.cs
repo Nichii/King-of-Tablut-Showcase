@@ -46,17 +46,27 @@ namespace Junnav.KingOfTablut
             Rect fullViewport = new(0.0f, 0.0f, 1.0f, 1.0f);
             bool useCompact = compact.root.activeSelf;
             View view = useCompact ? compact : desktop;
-            Rect status = GetViewportRect(view.status, pixels);
-            Rect menu = GetViewportRect((RectTransform)view.menu.transform, pixels);
-            if (!useCompact && !board.Overlaps(status) && !board.Overlaps(menu))
+            Rect safe = GetViewportRect((RectTransform)view.root.transform, pixels);
+            safe = Rect.MinMaxRect(Mathf.Clamp01(safe.xMin), Mathf.Clamp01(safe.yMin),
+                Mathf.Clamp01(safe.xMax), Mathf.Clamp01(safe.yMax));
+            if (safe.width <= 0.0f || safe.height <= 0.0f)
             {
                 return fullViewport;
             }
 
-            float top = Mathf.Clamp01(Mathf.Min(status.yMin, menu.yMin));
-            float bottom = view.feedbackPanel != null ? Mathf.Clamp01(GetViewportRect(view.feedbackPanel, pixels).yMax) : 0.0f;
+            Rect status = GetViewportRect(view.status, pixels);
+            Rect menu = GetViewportRect((RectTransform)view.menu.transform, pixels);
+            if (!useCompact && !board.Overlaps(status) && !board.Overlaps(menu))
+            {
+                return safe;
+            }
+
+            float top = Mathf.Min(safe.yMax, Mathf.Min(status.yMin, menu.yMin));
+            float bottom = view.feedbackPanel != null
+                ? Mathf.Max(safe.yMin, GetViewportRect(view.feedbackPanel, pixels).yMax)
+                : safe.yMin;
             // A browser can briefly report a smaller canvas before the HUD has reflowed.
-            return top > bottom ? Rect.MinMaxRect(0.0f, bottom, 1.0f, top) : fullViewport;
+            return top > bottom ? Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top) : safe;
         }
 
         private Rect GetViewportRect(RectTransform control, Rect pixels)

@@ -3,50 +3,94 @@ using System.Runtime.InteropServices;
 #endif
 using UnityEngine;
 using UnityEngine.UI;
+using Screen = UnityEngine.Device.Screen;
 
 namespace Junnav.KingOfTablut
 {
-    [RequireComponent(typeof(CanvasScaler))]
+    [RequireComponent(typeof(CanvasScaler), typeof(TablutSafeArea))]
     public sealed class TablutResponsiveUI : MonoBehaviour
     {
+        private static readonly Rect FullViewport = new(0.0f, 0.0f, 1.0f, 1.0f);
+
         // Either axis can trigger compact mode. A short landscape window needs it too.
         [SerializeField] private Vector2 compactBelow = new(720.0f, 500.0f);
+        [SerializeField] private Vector2 portraitReferenceSize = new(280.0f, 380.0f);
 
         private TablutMatchMenu menu;
         private CanvasScaler menuScaler;
         private CanvasScaler hudScaler;
+        private TablutSafeArea menuSafeArea;
+        private TablutSafeArea hudSafeArea;
         private Vector2 viewportSize;
+        private Rect safeViewport;
         private int renderHeight;
 
         internal void Bind(TablutMatchMenu matchMenu, TablutMatchHud hud)
         {
             menu = matchMenu;
             menuScaler = GetComponent<CanvasScaler>();
+            menuSafeArea = GetComponent<TablutSafeArea>();
             hudScaler = hud != null ? hud.GetComponent<CanvasScaler>() : null;
-            Apply(GetViewportSize(), Screen.height);
+            hudSafeArea = hud != null ? hud.GetComponent<TablutSafeArea>() : null;
+            Refresh();
         }
 
         private void LateUpdate()
         {
             if (menu != null)
             {
-                Apply(GetViewportSize(), Screen.height);
+                Refresh();
             }
+        }
+
+        private void Refresh()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Apply(new Vector2(TablutCanvasWidth(), TablutCanvasHeight()), Screen.height);
+#else
+            Vector2 size = new(Screen.width, Screen.height);
+            if (size.x <= 0.0f || size.y <= 0.0f)
+            {
+                return;
+            }
+
+            Rect safe = Screen.safeArea;
+            Rect viewport = Rect.MinMaxRect(safe.xMin / size.x, safe.yMin / size.y,
+                safe.xMax / size.x, safe.yMax / size.y);
+            ApplyViewport(safe.size, Mathf.RoundToInt(safe.height), viewport);
+#endif
         }
 
         internal void Apply(Vector2 size, int height)
         {
-            // A browser can change the drawing-buffer height without changing the canvas size in CSS.
-            if (size.x <= 0.0f || size.y <= 0.0f || height <= 0 || (size == viewportSize && height == renderHeight))
+            // The Web template fits the canvas inside the browser's safe area.
+            ApplyViewport(size, height, FullViewport);
+        }
+
+        internal void ApplyViewport(Vector2 size, int height, Rect viewport)
+        {
+            // The inset can move independently of the canvas size when the device rotates.
+            if (size.x <= 0.0f || size.y <= 0.0f || height <= 0
+                || (size == viewportSize && height == renderHeight && viewport == safeViewport))
             {
                 return;
             }
 
             viewportSize = size;
             renderHeight = height;
-            bool compact = size.x < compactBelow.x || size.y < compactBelow.y;
-            // Compact controls are authored in CSS pixels. Convert those units to Unity's render pixels.
+            safeViewport = viewport;
+            menuSafeArea.Apply(viewport);
+            hudSafeArea?.Apply(viewport);
+
+            bool portrait = size.y > size.x;
+            bool compact = portrait || size.x < compactBelow.x || size.y < compactBelow.y;
             float scale = height / size.y;
+            if (portrait)
+            {
+                // Fit the touch layout within the usable width and height, including on high-density displays.
+                scale *= Mathf.Min(size.x / portraitReferenceSize.x, size.y / portraitReferenceSize.y);
+            }
+
             SetScale(menuScaler, compact, scale);
             SetScale(hudScaler, compact, scale);
             menu.SetCompact(compact);
@@ -70,14 +114,5 @@ namespace Junnav.KingOfTablut
         [DllImport("__Internal")]
         private static extern int TablutCanvasHeight();
 #endif
-
-        private static Vector2 GetViewportSize()
-        {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            return new Vector2(TablutCanvasWidth(), TablutCanvasHeight());
-#else
-            return new Vector2(Screen.width, Screen.height);
-#endif
-        }
     }
 }

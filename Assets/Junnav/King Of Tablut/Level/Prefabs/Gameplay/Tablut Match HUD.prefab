@@ -840,7 +840,7 @@ RectTransform:
   m_Children:
   - {fileID: 9180296225243987408}
   - {fileID: 1946709168424694509}
-  m_Father: {fileID: 8921651312682904714}
+  m_Father: {fileID: 6115190780433287304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -925,6 +925,7 @@ GameObject:
   - component: {fileID: 3875491621785260503}
   - component: {fileID: 6002846668774113405}
   - component: {fileID: 6073816080824625468}
+  - component: {fileID: 3790752560629303233}
   m_Layer: 0
   m_Name: Tablut Match HUD
   m_TagString: Untagged
@@ -944,8 +945,7 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6142809750389061118}
-  - {fileID: 8205876663572943755}
+  - {fileID: 6115190780433287304}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2348,6 +2348,43 @@ RectTransform:
   m_Children:
   - {fileID: 5515700067465253741}
   - {fileID: 8084623991444321313}
+  m_Father: {fileID: 6115190780433287304}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &974403844236850742
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6115190780433287304}
+  m_Layer: 0
+  m_Name: Safe Area
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &6115190780433287304
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 974403844236850742}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6142809750389061118}
+  - {fileID: 8205876663572943755}
   m_Father: {fileID: 8921651312682904714}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2355,3 +2392,16 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &3790752560629303233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2994699416229989994}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73b1d3daf68a4c4383c5a7b4937b60c5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutSafeArea
+  content: {fileID: 6115190780433287304}

@@ -16,6 +16,49 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
     public class TestTablutGameplayScene
     {
         [UnityTest]
+        public IEnumerator KeepsMenusAndHudInsideANotchedPortraitSafeArea()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return null;
+
+            TablutResponsiveUI responsive = Object.FindFirstObjectByType<TablutResponsiveUI>();
+            responsive.enabled = false;
+            const System.Reflection.BindingFlags InstanceMethod = System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.NonPublic;
+            const int renderHeight = 2436;
+            Vector2 renderSize = new(1125, renderHeight);
+
+            // A high-density portrait frame should use the touch layout even at a large render resolution.
+            typeof(TablutResponsiveUI).GetMethod("Apply", InstanceMethod)
+                .Invoke(responsive, new object[] { renderSize, renderHeight });
+            Assert.IsNotNull(GameObject.Find("Tablut Compact Menus"));
+
+            Rect safeViewport = Rect.MinMaxRect(0.0f, 102.0f / renderHeight, 1.0f, 1.0f - 132.0f / renderHeight);
+            typeof(TablutResponsiveUI).GetMethod("ApplyViewport", InstanceMethod).Invoke(responsive,
+                new object[] { new Vector2(renderSize.x, 2202.0f), 2202, safeViewport });
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            RectTransform compactMenu = GameObject.Find("Tablut Compact Menus").GetComponent<RectTransform>();
+            Assert.AreEqual(safeViewport.min, ((RectTransform)compactMenu.parent).anchorMin);
+            Assert.AreEqual(safeViewport.max, ((RectTransform)compactMenu.parent).anchorMax);
+            Assert.Greater(responsive.GetComponent<CanvasScaler>().scaleFactor, 3.75f);
+
+            yield return Navigate("Play Local");
+            RectTransform hud = GameObject.Find("Compact HUD").GetComponent<RectTransform>();
+            Assert.AreEqual(safeViewport.min, ((RectTransform)hud.parent).anchorMin);
+            Assert.AreEqual(safeViewport.max, ((RectTransform)hud.parent).anchorMax);
+            Assert.AreEqual(responsive.GetComponent<CanvasScaler>().scaleFactor,
+                hud.GetComponentInParent<CanvasScaler>().scaleFactor);
+
+            RectTransform menuButton = GameObject.Find("Menu").GetComponent<RectTransform>();
+            Vector3[] corners = new Vector3[4];
+            menuButton.GetWorldCorners(corners);
+            Rect pixels = hud.GetComponentInParent<Canvas>().pixelRect;
+            Assert.LessOrEqual(corners[2].y, pixels.yMin + pixels.height * safeViewport.yMax);
+        }
+
+        [UnityTest]
         public IEnumerator KeepsTheBoardPlayableWhenTheViewportRotates()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
