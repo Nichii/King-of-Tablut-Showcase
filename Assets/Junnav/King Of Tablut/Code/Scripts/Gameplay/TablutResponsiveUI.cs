@@ -7,6 +7,8 @@ using Screen = UnityEngine.Device.Screen;
 
 namespace Junnav.KingOfTablut
 {
+    // Configure the scalers before their Update and rebuild before the camera's LateUpdate.
+    [DefaultExecutionOrder(-1)]
     [RequireComponent(typeof(CanvasScaler), typeof(TablutSafeArea))]
     public sealed class TablutResponsiveUI : MonoBehaviour
     {
@@ -24,6 +26,7 @@ namespace Junnav.KingOfTablut
         private Vector2 viewportSize;
         private Rect safeViewport;
         private int renderHeight;
+        private bool layoutChanged;
 
         internal void Bind(TablutMatchMenu matchMenu, TablutMatchHud hud)
         {
@@ -35,11 +38,20 @@ namespace Junnav.KingOfTablut
             Refresh();
         }
 
-        private void LateUpdate()
+        private void Update()
         {
             if (menu != null)
             {
                 Refresh();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (layoutChanged)
+            {
+                layoutChanged = false;
+                Canvas.ForceUpdateCanvases();
             }
         }
 
@@ -94,6 +106,7 @@ namespace Junnav.KingOfTablut
             SetScale(menuScaler, compact, scale);
             SetScale(hudScaler, compact, scale);
             menu.SetCompact(compact);
+            layoutChanged = true;
         }
 
         private static void SetScale(CanvasScaler scaler, bool compact, float scale)

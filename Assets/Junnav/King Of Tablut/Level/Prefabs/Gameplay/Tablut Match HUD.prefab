@@ -926,6 +926,7 @@ GameObject:
   - component: {fileID: 6002846668774113405}
   - component: {fileID: 6073816080824625468}
   - component: {fileID: 3790752560629303233}
+  - component: {fileID: 5878004099052282654}
   m_Layer: 0
   m_Name: Tablut Match HUD
   m_TagString: Untagged
@@ -1028,7 +1029,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aba9d1f769274245b600f905296f1531, type: 3}
   m_Name:
   m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutMatchHud
-  canvas: {fileID: 5006318670146114709}
+  visibility: {fileID: 5878004099052282654}
   desktop:
     root: {fileID: 2944389469421766417}
     turn: {fileID: 4688786786795894078}
@@ -2405,3 +2406,15 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutSafeArea
   content: {fileID: 6115190780433287304}
+--- !u!225 &5878004099052282654
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2994699416229989994}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0

@@ -18,7 +18,7 @@ namespace Junnav.KingOfTablut
             public RectTransform feedbackPanel;
         }
 
-        [SerializeField] private Canvas canvas;
+        [SerializeField] private CanvasGroup visibility;
         [SerializeField] private View desktop;
         [SerializeField] private View compact;
 
@@ -32,7 +32,10 @@ namespace Junnav.KingOfTablut
 
         internal void SetVisible(bool visible)
         {
-            canvas.enabled = visible;
+            // The camera uses the HUD layout even while the menu covers it.
+            visibility.alpha = visible ? 1.0f : 0.0f;
+            visibility.interactable = visible;
+            visibility.blocksRaycasts = visible;
         }
 
         internal void SetCompact(bool useCompact)

@@ -16,6 +16,41 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
     public class TestTablutGameplayScene
     {
         [UnityTest]
+        public IEnumerator RotationRefreshesTheTitleScreenAndCameraWithoutInput()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return null;
+
+            TablutResponsiveUI responsive = Object.FindFirstObjectByType<TablutResponsiveUI>();
+            responsive.enabled = false;
+            Camera camera = Camera.main;
+            var resize = typeof(TablutResponsiveUI).GetMethod("Apply",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Vector2 landscape = new(1280.0f, 720.0f);
+            camera.aspect = landscape.x / landscape.y;
+            resize.Invoke(responsive, new object[] { landscape, Screen.height });
+            yield return null;
+            yield return null;
+            Vector3 landscapePosition = camera.transform.position;
+
+            Vector2 portrait = new(320.0f, 568.0f);
+            camera.aspect = portrait.x / portrait.y;
+            resize.Invoke(responsive, new object[] { portrait, Screen.height });
+            yield return null;
+            yield return null;
+
+            Assert.IsNotNull(GameObject.Find("Tablut Compact Menus"));
+            Assert.IsNotNull(GameObject.Find("Play Local"));
+            Assert.AreNotEqual(landscapePosition, camera.transform.position);
+
+            TablutMatchHud hud = Object.FindFirstObjectByType<TablutMatchHud>();
+            Assert.IsTrue(hud.GetComponent<Canvas>().enabled, "The hidden HUD must still update its layout for the camera.");
+            CanvasGroup visibility = hud.GetComponent<CanvasGroup>();
+            Assert.AreEqual(0.0f, visibility.alpha);
+            Assert.IsFalse(visibility.blocksRaycasts);
+        }
+
+        [UnityTest]
         public IEnumerator KeepsMenusAndHudInsideANotchedPortraitSafeArea()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
@@ -503,8 +538,9 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
             yield return null;
 
-            Canvas hud = GameObject.Find("Attackers to move").GetComponentInParent<Canvas>();
-            Assert.IsFalse(hud.enabled);
+            CanvasGroup hud = GameObject.Find("Attackers to move").GetComponentInParent<CanvasGroup>();
+            Assert.AreEqual(0.0f, hud.alpha);
+            Assert.IsFalse(hud.blocksRaycasts);
             yield return Navigate("How to Play");
             Assert.IsNotNull(GameObject.Find("Starting Board Diagram"));
             Assert.AreEqual("1 / 6", GameObject.Find("Tutorial Progress").GetComponent<TMP_Text>().text);
@@ -536,7 +572,8 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             BoardPosition to = new(0, 2);
             yield return MovePiece(boardView, piecePositions, Camera.main, from, to);
             yield return Navigate("Menu");
-            Assert.IsFalse(hud.enabled);
+            Assert.AreEqual(0.0f, hud.alpha);
+            Assert.IsFalse(hud.blocksRaycasts);
             yield return Navigate("How to Play");
             Assert.IsNotNull(GameObject.Find("Starting Board Diagram"));
             yield return Navigate("Next");
@@ -544,7 +581,8 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             yield return Navigate("Back");
             Assert.IsNull(GameObject.Find("Full Rules"));
             yield return Navigate("Resume");
-            Assert.IsTrue(hud.enabled);
+            Assert.AreEqual(1.0f, hud.alpha);
+            Assert.IsTrue(hud.blocksRaycasts);
             Assert.AreEqual(0, GetPiecesAt(piecePositions, from).Length);
             Assert.AreEqual(1, GetPiecesAt(piecePositions, to).Length);
             AssertFeedback("Defenders to move", "Select a piece to see its moves.");
