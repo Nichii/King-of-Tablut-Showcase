@@ -1,3 +1,4 @@
+using Junnav.KingOfTablut.Gameplay;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,6 +8,7 @@ namespace Junnav.KingOfTablut
     public sealed class TablutMenuView : MonoBehaviour
     {
         [SerializeField] private GameObject startPanel;
+        [SerializeField] private GameObject sidePickerPanel;
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject tutorialPanel;
         [SerializeField] private GameObject resultPanel;
@@ -15,6 +17,9 @@ namespace Junnav.KingOfTablut
 
         [SerializeField] private Button playLocal;
         [SerializeField] private Button playComputer;
+        [SerializeField] private Button playBlack;
+        [SerializeField] private Button playWhite;
+        [SerializeField] private Button sidePickerBack;
         [SerializeField] private Button startTutorial;
         [SerializeField] private Button resume;
         [SerializeField] private Button restart;
@@ -33,8 +38,12 @@ namespace Junnav.KingOfTablut
 
         internal void Bind(TablutMatchMenu menu)
         {
-            playLocal.onClick.AddListener(() => menu.StartMatch(false));
-            playComputer.onClick.AddListener(() => menu.StartMatch(true));
+            playLocal.onClick.AddListener(() => menu.StartMatch(null));
+            playComputer.onClick.AddListener(menu.OpenSidePicker);
+            // The buttons describe the player's side, so give the computer the opposite one.
+            playBlack.onClick.AddListener(() => menu.StartMatch(TablutPlayer.Defender));
+            playWhite.onClick.AddListener(() => menu.StartMatch(TablutPlayer.Attacker));
+            sidePickerBack.onClick.AddListener(menu.CloseSidePicker);
             startTutorial.onClick.AddListener(menu.OpenTutorial);
             resume.onClick.AddListener(menu.ResumeMatch);
             restart.onClick.AddListener(menu.RestartMatch);
@@ -46,16 +55,18 @@ namespace Junnav.KingOfTablut
             resultMainMenu.onClick.AddListener(menu.ReturnToStart);
         }
 
-        internal Button Show(TablutMatchMenu.Screen screen)
+        internal Button Show(TablutMatchMenu.Screen screen, bool focusComputer)
         {
             startPanel.SetActive(screen == TablutMatchMenu.Screen.Start);
+            sidePickerPanel.SetActive(screen == TablutMatchMenu.Screen.ChooseSide);
             pausePanel.SetActive(screen == TablutMatchMenu.Screen.Pause);
             tutorialPanel.SetActive(screen == TablutMatchMenu.Screen.Tutorial);
             resultPanel.SetActive(screen == TablutMatchMenu.Screen.Result);
 
             return screen switch
             {
-                TablutMatchMenu.Screen.Start => playLocal,
+                TablutMatchMenu.Screen.Start => focusComputer ? playComputer : playLocal,
+                TablutMatchMenu.Screen.ChooseSide => playBlack,
                 TablutMatchMenu.Screen.Pause => resume,
                 TablutMatchMenu.Screen.Tutorial => tutorialNext,
                 TablutMatchMenu.Screen.Result => playAgain,

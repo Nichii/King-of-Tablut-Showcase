@@ -242,6 +242,49 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator ChoosingWhiteLetsTheComputerOpenAndRepeatItsMoveAfterRestart()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return null;
+
+            const int seed = 24;
+            SerializedObject controller = new(Object.FindFirstObjectByType<TablutMatchController>());
+            controller.FindProperty("opponentSeed").intValue = seed;
+            controller.ApplyModifiedPropertiesWithoutUndo();
+
+            yield return Navigate("Play vs Computer");
+            Assert.AreEqual("Play as Black", EventSystem.current.currentSelectedGameObject.name);
+            Assert.IsNotNull(GameObject.Find("Play as Black"));
+            Assert.IsNotNull(GameObject.Find("Play as White"));
+            yield return Navigate("Back");
+            Assert.AreEqual("Play vs Computer", EventSystem.current.currentSelectedGameObject.name);
+            yield return Navigate("Play vs Computer");
+
+            TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
+            TablutGameMode expected = new();
+            RandomTablutOpponent opponent = new(seed);
+            Assert.IsTrue(opponent.TryChooseMove(expected, out TablutMove opening));
+            Assert.IsTrue(expected.MovePiece(opening.From, opening.To));
+
+            yield return Navigate("Play as White");
+            for (int i = 0; i < 2; i++)
+            {
+                yield return WaitForBoard(() => GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text
+                    == "Defenders to move");
+                Assert.AreEqual(0, GetPiecesAt(piecePositions, opening.From).Length);
+                Assert.AreEqual(1, GetPiecesAt(piecePositions, opening.To).Length);
+                ClickSquare(boardView, piecePositions, Camera.main, TablutBoard.CastleSquare);
+                AssertFeedback("Defenders to move", "This piece has no legal moves.");
+
+                if (i == 0)
+                {
+                    yield return RestartMatch();
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ComputerDefenderRepliesAndRepeatsItsMoveAfterRestart()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
@@ -252,6 +295,8 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             controller.FindProperty("opponentSeed").intValue = seed;
             controller.ApplyModifiedPropertiesWithoutUndo();
             yield return Navigate("Play vs Computer");
+            yield return Navigate("Play as Black");
+            AssertFeedback("Attackers to move", "Select a piece to see its moves.");
 
             TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
             SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
@@ -288,6 +333,32 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
                 Assert.AreEqual(0, GetPiecesAt(piecePositions, reply.From).Length);
                 Assert.AreEqual(1, GetPiecesAt(piecePositions, reply.To).Length);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator PlayAgainKeepsThePlayersSideInAComputerMatch()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return null;
+
+            TablutScenario scenario = AssetDatabase.LoadAssetAtPath<TablutScenario>(
+                "Assets/Junnav/King Of Tablut/Level/Scenarios/King Escape.asset");
+            Assert.IsNotNull(scenario);
+            AssignScenario(scenario);
+            yield return Navigate("Play vs Computer");
+            yield return Navigate("Play as White");
+
+            TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
+            BoardPosition from = new(4, 2);
+            BoardPosition edge = new(4, 0);
+            yield return MovePiece(boardView, piecePositions, Camera.main, from, edge);
+            Assert.AreEqual("Defenders win", GameObject.Find("Result Title").GetComponent<TMP_Text>().text);
+
+            yield return Navigate("Play Again");
+            AssertFeedback("Defenders to move", "Select a piece to see its moves.");
+            yield return MovePiece(boardView, piecePositions, Camera.main, from, edge);
+            Assert.AreEqual("Defenders win", GameObject.Find("Result Title").GetComponent<TMP_Text>().text);
         }
 
         [UnityTest]

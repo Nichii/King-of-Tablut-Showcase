@@ -20,7 +20,7 @@ One regression came from the throne at `(4,4)`. Moving from `(2,1)` to `(6,1)` w
 
 Extract the released Windows ZIP and run `King of Tablut.exe`, or open the WebGL demo above.
 
-For the latest menus, open `TablutGameplayScene` in Unity **6000.3.24f1** and enter Play Mode, or build from this checkout. Choose **Play Local** to share the board or **Play vs Computer** to play as the attackers. Open **How to Play** and use **Next** to learn setup, movement, pawn capture, king capture, and how the match ends. The final page explains tabletop variations.
+For the latest menus, open `TablutGameplayScene` in Unity **6000.3.24f1** and enter Play Mode, or build from this checkout. Choose **Play Local** to share the board or **Play vs Computer** to choose a side. Open **How to Play** and use **Next** to learn setup, movement, pawn capture, king capture, and how the match ends. The final page explains tabletop variations.
 
 Click one of your pieces to see its legal destinations, then click a marked square. Pieces slide to their destinations, and captured pawns shrink away before play continues. Open **Menu** during the match to resume, restart, open **How to Play**, or return to the main menu. The result screen shows who won and why. Choose **Play Again** to start a fresh match in the same mode.
 
@@ -34,7 +34,9 @@ To make a scenario, use **Assets → Create → Tablut → Scenario**. Enter the
 
 ### Play against the computer
 
-Choose **Play vs Computer** at the main menu. The computer picks a legal defender move. To reproduce a match, set **Opponent Seed** on **Tablut Match** in the Inspector. Restarting resets the seed, and repeating the same moves yields the same replies within the same runtime.
+Choose **Play vs Computer** at the main menu, then choose **Black (Attackers)** or **White (Defenders)**. The computer plays the other side. Black moves first in a standard match, so the computer opens when you choose White. An assigned scenario uses its configured starting side.
+
+**Restart Match** and **Play Again** keep your side and reset the opponent seed. To reproduce a match, set **Opponent Seed** on **Tablut Match** in the Inspector. Repeating the same moves yields the same replies within the same runtime.
 
 If the computer has no legal move, the match stays on its turn. **Restart Match** is available in the match menu.
 

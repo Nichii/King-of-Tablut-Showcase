@@ -10,6 +10,7 @@ namespace Junnav.KingOfTablut
         internal enum Screen
         {
             Start,
+            ChooseSide,
             Match,
             Pause,
             Tutorial,
@@ -75,10 +76,14 @@ namespace Junnav.KingOfTablut
 
         internal void ReturnToStart() => Show(Screen.Start);
 
-        internal void StartMatch(bool computerDefender)
+        internal void OpenSidePicker() => Show(Screen.ChooseSide);
+
+        internal void CloseSidePicker() => Show(Screen.Start, focusComputer: true);
+
+        internal void StartMatch(TablutPlayer? computerSide)
         {
             Show(Screen.Match);
-            match.StartMatch(computerDefender);
+            match.StartMatch(computerSide);
         }
 
         internal void ResumeMatch()
@@ -122,12 +127,12 @@ namespace Junnav.KingOfTablut
             activeView.ShowPage(++tutorialPage);
         }
 
-        private void Show(Screen next)
+        private void Show(Screen next, bool focusComputer = false)
         {
             screen = next;
             matchHud?.SetVisible(IsPlaying);
             backdrop.SetActive(!IsPlaying);
-            Button firstButton = activeView.Show(next);
+            Button firstButton = activeView.Show(next, focusComputer);
             if (next == Screen.Tutorial)
             {
                 activeView.ShowPage(tutorialPage);

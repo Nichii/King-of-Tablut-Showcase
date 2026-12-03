@@ -15,6 +15,7 @@ namespace Junnav.KingOfTablut
 
         private TablutGameMode gameMode;
         private RandomTablutOpponent opponent;
+        private TablutPlayer? computerSide;
         private BoardPosition? selectedSquare;
         private Coroutine moveAnimation;
         private MoveResult? pendingMove;
@@ -42,6 +43,8 @@ namespace Junnav.KingOfTablut
 
         private void Start()
         {
+            // Keep the Inspector's default computer mode for matches started without the side picker.
+            computerSide = playAgainstComputer ? TablutPlayer.Defender : null;
             if (menu != null)
             {
                 matchHud?.Bind(menu);
@@ -50,9 +53,9 @@ namespace Junnav.KingOfTablut
             RestartMatch();
         }
 
-        internal void StartMatch(bool computerDefender)
+        internal void StartMatch(TablutPlayer? computerSide)
         {
-            playAgainstComputer = computerDefender;
+            this.computerSide = computerSide;
             RestartMatch();
         }
 
@@ -61,7 +64,7 @@ namespace Junnav.KingOfTablut
             StopMoveAnimation();
             pendingMove = null;
             gameMode = CreateMatch();
-            opponent = playAgainstComputer ? new RandomTablutOpponent(opponentSeed) : null;
+            opponent = computerSide.HasValue ? new RandomTablutOpponent(opponentSeed) : null;
             selectedSquare = null;
             boardView.ClearSelection();
             boardView.ShowPieces(gameMode);
@@ -138,7 +141,7 @@ namespace Junnav.KingOfTablut
 
         private bool IsComputerTurn()
         {
-            return opponent != null && gameMode.CurrentPlayer == TablutPlayer.Defender;
+            return opponent != null && gameMode.CurrentPlayer == computerSide;
         }
 
         private void PlayComputerTurn()
