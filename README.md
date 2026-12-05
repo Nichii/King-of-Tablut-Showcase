@@ -47,7 +47,7 @@ Open the project in Unity **6000.3.24f1**. Install **Web Build Support** for tha
 Open **File -> Build Profiles**, make the target platform active, and confirm that `TablutGameplayScene` is enabled in the Scene List.
 
 - **Windows.** Select **Windows** and **Intel 64-bit**, then choose **Build** and save to `Builds/Windows`. Run the generated executable with the rest of the build files in the same folder.
-- **Web.** Select **Web**, then choose **Build and Run** and save to `Builds/Web`. Unity serves the build locally and opens it in your browser. The first Web build can take several minutes.
+- **Web.** Select **Web**, then choose **Build and Run** and save to `Builds/Web`. Unity serves the build locally and opens it in your browser. The first Web build can take several minutes. Web renders the scene at full URP scale and caps the canvas drawing buffer at a 2× pixel ratio.
 
 To check either build, choose **Play Local**, make an opening move, then choose **Menu** → **Restart Match**. The opening position should return with the attackers to move.
 
