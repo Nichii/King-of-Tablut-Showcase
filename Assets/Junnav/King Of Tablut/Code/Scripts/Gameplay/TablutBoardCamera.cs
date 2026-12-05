@@ -21,8 +21,11 @@ namespace Junnav.KingOfTablut
             boardCamera = GetComponent<Camera>();
             authoredPosition = transform.position;
             authoredRotation = transform.rotation;
+        }
 
-            // Use a fixed envelope so moving and captured pieces never cause the camera to shift.
+        private void Start()
+        {
+            // The board view has fitted its collider in Awake. Keep these bounds fixed as pieces move.
             Bounds surface = boardSurface.bounds;
             Bounds bounds = boardModel.bounds;
             bounds.Encapsulate(surface);

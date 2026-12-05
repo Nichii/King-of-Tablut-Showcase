@@ -322,6 +322,55 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator BoardHitAreaFollowsTheConfiguredSquareSpacing()
+        {
+            GameObject board = new("Test Board");
+            board.SetActive(false);
+            try
+            {
+                board.transform.SetPositionAndRotation(new Vector3(3.0f, 1.0f, -2.0f), Quaternion.Euler(0.0f, 30.0f, 0.0f));
+                SetupPiecePositions positions = board.AddComponent<SetupPiecePositions>();
+                BoxCollider surface = board.AddComponent<BoxCollider>();
+                TablutBoardView view = board.AddComponent<TablutBoardView>();
+
+                const float spacing = 0.25f;
+                const float thickness = 0.05f;
+                Vector3 surfaceCenter = new(0.0f, -thickness * 0.5f, 0.0f);
+                surface.size = new Vector3(1.0f, thickness, 1.0f);
+                surface.center = surfaceCenter;
+                SerializedObject positionSettings = new(positions);
+                positionSettings.FindProperty("positionSpacing").floatValue = spacing;
+                positionSettings.ApplyModifiedPropertiesWithoutUndo();
+                SerializedObject viewSettings = new(view);
+                viewSettings.FindProperty("piecePositions").objectReferenceValue = positions;
+                viewSettings.ApplyModifiedPropertiesWithoutUndo();
+
+                board.SetActive(true);
+                yield return null;
+                Physics.SyncTransforms();
+
+                Assert.AreEqual(TablutBoard.TotalHorizontalSquares * spacing, surface.size.x);
+                Assert.AreEqual(TablutBoard.TotalVerticalSquares * spacing, surface.size.z);
+                Assert.AreEqual(thickness, surface.size.y);
+                Assert.AreEqual(surfaceCenter, surface.center);
+
+                BoardPosition lastSquare = new(TablutBoard.TotalHorizontalSquares - 1, TablutBoard.TotalVerticalSquares - 1);
+                Vector3 nearCorner = positions.GetLocalPosition(lastSquare) + new Vector3(spacing * 0.45f, 0.0f, spacing * 0.45f);
+                Ray ray = new(board.transform.TransformPoint(nearCorner) + Vector3.up, Vector3.down);
+                Assert.IsTrue(surface.Raycast(ray, out RaycastHit hit, 2.0f));
+                Assert.AreEqual(lastSquare, positions.GetBoardPosition(hit.point));
+
+                Vector3 pastEdge = nearCorner + Vector3.right * (spacing * 0.1f);
+                ray = new Ray(board.transform.TransformPoint(pastEdge) + Vector3.up, Vector3.down);
+                Assert.IsFalse(surface.Raycast(ray, out _, 2.0f));
+            }
+            finally
+            {
+                Object.Destroy(board);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BoardMarkersUseTheirInspectorStyleWhenReused()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");

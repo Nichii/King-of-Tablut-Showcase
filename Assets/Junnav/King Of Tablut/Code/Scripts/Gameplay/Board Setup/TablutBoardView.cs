@@ -7,6 +7,7 @@ using UnityEngine.EventSystems;
 
 namespace Junnav.KingOfTablut
 {
+    [RequireComponent(typeof(BoxCollider))]
     public class TablutBoardView : MonoBehaviour, IPointerClickHandler
     {
         [SerializeField] private SetupPiecePositions piecePositions;
@@ -43,6 +44,14 @@ namespace Junnav.KingOfTablut
         private readonly List<LineRenderer> markers = new();
 
         public event Action<BoardPosition> SquareClicked;
+
+        private void Awake()
+        {
+            // Match the hit area to the grid while keeping the collider's authored thickness and center.
+            BoxCollider surface = GetComponent<BoxCollider>();
+            Vector2 boardSize = piecePositions.BoardSize;
+            surface.size = new Vector3(boardSize.x, surface.size.y, boardSize.y);
+        }
 
         public void OnPointerClick(PointerEventData eventData)
         {

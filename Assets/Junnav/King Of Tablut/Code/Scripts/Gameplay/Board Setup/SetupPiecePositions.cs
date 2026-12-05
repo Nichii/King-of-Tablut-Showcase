@@ -6,8 +6,12 @@ namespace Junnav.KingOfTablut
     public class SetupPiecePositions : MonoBehaviour
     {
         [Header("Position Settings")]
-        [SerializeField]
+        [SerializeField, Tooltip("Distance between neighboring square centers in board-local units.")]
         private float positionSpacing = 0.175f;
+
+        // Include half a square past the outer piece centers on both sides of each axis.
+        internal Vector2 BoardSize => Mathf.Abs(positionSpacing)
+            * new Vector2(TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares);
 
         public Vector3 GetLocalPosition(BoardPosition position)
         {
