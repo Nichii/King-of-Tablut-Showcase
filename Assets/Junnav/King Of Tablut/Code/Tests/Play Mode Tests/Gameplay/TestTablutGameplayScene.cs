@@ -629,6 +629,86 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CompactTutorialKeepsEveryLessonWithinTheViewportWidth()
+        {
+            yield return OpenPortraitTutorial();
+
+            ScrollRect guide = GameObject.Find("Tutorial Scroll View").GetComponent<ScrollRect>();
+            const int lessonCount = 6;
+            for (int page = 0; page < lessonCount; page++)
+            {
+                Canvas.ForceUpdateCanvases();
+                foreach (RectTransform item in guide.content)
+                {
+                    TMP_Text label = item.GetComponent<TMP_Text>();
+                    if (label != null)
+                    {
+                        label.ForceMeshUpdate();
+                        Assert.That(label.textBounds.min.x, Is.GreaterThanOrEqualTo(item.rect.xMin - 0.5f), label.name);
+                        Assert.That(label.textBounds.max.x, Is.LessThanOrEqualTo(item.rect.xMax + 0.5f), label.name);
+                        Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(item.rect.height + 0.5f), label.name);
+                    }
+
+                    Bounds bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(guide.viewport, item);
+                    Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(guide.viewport.rect.xMin - 0.5f), item.name);
+                    Assert.That(bounds.max.x, Is.LessThanOrEqualTo(guide.viewport.rect.xMax + 0.5f), item.name);
+                }
+
+                if (page < lessonCount - 1)
+                {
+                    yield return Navigate("Next");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CompactTutorialScrollbarReachesTheLastItemAndResetsOnTheNextLesson()
+        {
+            yield return OpenPortraitTutorial();
+
+            ScrollRect guide = GameObject.Find("Tutorial Scroll View").GetComponent<ScrollRect>();
+            Scrollbar scrollbar = guide.verticalScrollbar;
+            Assert.IsNotNull(scrollbar, "The compact tutorial must show a vertical scrollbar.");
+            Assert.IsTrue(scrollbar.gameObject.activeInHierarchy);
+            Assert.Greater(scrollbar.targetGraphic.color.a, 0.0f);
+            Assert.That(scrollbar.value, Is.EqualTo(1.0f).Within(0.01f));
+            Assert.Less(scrollbar.size, 1.0f);
+
+            scrollbar.value = 0.0f;
+            yield return null;
+            Assert.That(guide.verticalNormalizedPosition, Is.EqualTo(0.0f).Within(0.01f));
+            RectTransform lastItem = (RectTransform)guide.content.GetChild(guide.content.childCount - 1);
+            Bounds bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(guide.viewport, lastItem);
+            Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(guide.viewport.rect.yMin - 0.5f));
+            Assert.That(bounds.max.y, Is.LessThanOrEqualTo(guide.viewport.rect.yMax + 0.5f));
+
+            yield return Navigate("Next");
+            yield return null;
+            Assert.That(scrollbar.value, Is.EqualTo(1.0f).Within(0.01f));
+        }
+
+        private static IEnumerator OpenPortraitTutorial()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return null;
+
+            TablutResponsiveUI responsive = Object.FindFirstObjectByType<TablutResponsiveUI>();
+            responsive.enabled = false;
+            Rect pixels = responsive.GetComponent<Canvas>().pixelRect;
+            Vector2 phoneSize = new(320.0f, 568.0f);
+            // Fit the phone-shaped viewport inside the test runner's actual Game view.
+            Vector2 safeSize = phoneSize * Mathf.Min(pixels.width / phoneSize.x, pixels.height / phoneSize.y);
+            Vector2 safeFraction = new(safeSize.x / pixels.width, safeSize.y / pixels.height);
+            Rect safeViewport = new((Vector2.one - safeFraction) * 0.5f, safeFraction);
+            typeof(TablutResponsiveUI).GetMethod("ApplyViewport",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(responsive, new object[] { safeSize, Mathf.RoundToInt(safeSize.y), safeViewport });
+
+            yield return Navigate("How to Play");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator OpensTheTutorialAndResumesTheSameMatch()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");

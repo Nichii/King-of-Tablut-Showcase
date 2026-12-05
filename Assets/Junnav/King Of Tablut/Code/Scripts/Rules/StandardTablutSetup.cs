@@ -2,44 +2,42 @@
 {
     public static class StandardTablutSetup
     {
+        private const int DefenderArmLength = 2;
+        private const int AttackerEdgeHalfWidth = 1;
+        private const int AttackerInwardOffset = 1;
+
         public static void SetupStandardPositions(TablutBoard tablutBoard)
         {
-            // Setup board positions
-            TablutPieceType[,] customBoardPositions = new TablutPieceType[9, 9];
-            
-            // Defender King
-            customBoardPositions[4, 4] = TablutPieceType.WhiteKing;
+            TablutPieceType[,] opening = new TablutPieceType[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
+            BoardPosition castle = TablutBoard.CastleSquare;
+            int lastColumn = TablutBoard.TotalHorizontalSquares - 1;
+            int lastRow = TablutBoard.TotalVerticalSquares - 1;
+            opening[castle.X, castle.Y] = TablutPieceType.WhiteKing;
 
-            // Defender Pawns
-            customBoardPositions[4, 2] = TablutPieceType.WhitePawn;
-            customBoardPositions[4, 3] = TablutPieceType.WhitePawn;
-            customBoardPositions[2, 4] = TablutPieceType.WhitePawn;
-            customBoardPositions[3, 4] = TablutPieceType.WhitePawn;
-            customBoardPositions[5, 4] = TablutPieceType.WhitePawn;
-            customBoardPositions[6, 4] = TablutPieceType.WhitePawn;
-            customBoardPositions[4, 5] = TablutPieceType.WhitePawn;
-            customBoardPositions[4, 6] = TablutPieceType.WhitePawn;
+            // The defenders form a cross around the castle.
+            for (int offset = 1; offset <= DefenderArmLength; offset++)
+            {
+                opening[castle.X - offset, castle.Y] = TablutPieceType.WhitePawn;
+                opening[castle.X + offset, castle.Y] = TablutPieceType.WhitePawn;
+                opening[castle.X, castle.Y - offset] = TablutPieceType.WhitePawn;
+                opening[castle.X, castle.Y + offset] = TablutPieceType.WhitePawn;
+            }
 
-            // Attacker Pawns
-            customBoardPositions[0, 3] = TablutPieceType.BlackPawn;
-            customBoardPositions[0, 4] = TablutPieceType.BlackPawn;
-            customBoardPositions[0, 5] = TablutPieceType.BlackPawn;
-            customBoardPositions[1, 4] = TablutPieceType.BlackPawn;
-            customBoardPositions[3, 0] = TablutPieceType.BlackPawn;
-            customBoardPositions[4, 0] = TablutPieceType.BlackPawn;
-            customBoardPositions[5, 0] = TablutPieceType.BlackPawn;
-            customBoardPositions[4, 1] = TablutPieceType.BlackPawn;
-            customBoardPositions[7, 4] = TablutPieceType.BlackPawn;
-            customBoardPositions[8, 3] = TablutPieceType.BlackPawn;
-            customBoardPositions[8, 4] = TablutPieceType.BlackPawn;
-            customBoardPositions[8, 5] = TablutPieceType.BlackPawn;
-            customBoardPositions[4, 7] = TablutPieceType.BlackPawn;
-            customBoardPositions[3, 8] = TablutPieceType.BlackPawn;
-            customBoardPositions[4, 8] = TablutPieceType.BlackPawn;
-            customBoardPositions[5, 8] = TablutPieceType.BlackPawn;
+            // Each edge has a centered row of attackers and one pawn a square inward.
+            for (int offset = -AttackerEdgeHalfWidth; offset <= AttackerEdgeHalfWidth; offset++)
+            {
+                opening[0, castle.Y + offset] = TablutPieceType.BlackPawn;
+                opening[lastColumn, castle.Y + offset] = TablutPieceType.BlackPawn;
+                opening[castle.X + offset, 0] = TablutPieceType.BlackPawn;
+                opening[castle.X + offset, lastRow] = TablutPieceType.BlackPawn;
+            }
 
-            // Set the custom positions to the board
-            tablutBoard.SetBoardPositions(customBoardPositions);
+            opening[AttackerInwardOffset, castle.Y] = TablutPieceType.BlackPawn;
+            opening[lastColumn - AttackerInwardOffset, castle.Y] = TablutPieceType.BlackPawn;
+            opening[castle.X, AttackerInwardOffset] = TablutPieceType.BlackPawn;
+            opening[castle.X, lastRow - AttackerInwardOffset] = TablutPieceType.BlackPawn;
+
+            tablutBoard.SetBoardPositions(opening);
         }
     }
 }

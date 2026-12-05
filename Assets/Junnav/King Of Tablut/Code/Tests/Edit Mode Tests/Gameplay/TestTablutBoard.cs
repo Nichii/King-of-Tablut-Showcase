@@ -45,6 +45,43 @@ namespace Junnav.KingOfTablut.Tests.EditMode
         }
 
         [Test]
+        public void StandardSetupReplacesEverySquareWithTheOpeningPosition()
+        {
+            string[] openingRows =
+            {
+                "...BBB...",
+                "....B....",
+                "....W....",
+                "B...W...B",
+                "BBWWKWWBB",
+                "B...W...B",
+                "....W....",
+                "....B....",
+                "...BBB..."
+            };
+            TablutBoard board = new();
+            board.SetPiece(TablutPieceType.BlackPawn, new BoardPosition(0, 0));
+
+            StandardTablutSetup.SetupStandardPositions(board);
+
+            for (int y = 0; y < openingRows.Length; y++)
+            {
+                for (int x = 0; x < openingRows[y].Length; x++)
+                {
+                    BoardPosition square = new(x, y);
+                    TablutPieceType expectedPiece = openingRows[y][x] switch
+                    {
+                        'B' => TablutPieceType.BlackPawn,
+                        'W' => TablutPieceType.WhitePawn,
+                        'K' => TablutPieceType.WhiteKing,
+                        _ => TablutPieceType.Empty
+                    };
+                    Assert.AreEqual(expectedPiece, board.GetPiece(square), $"Wrong opening piece at {square}.");
+                }
+            }
+        }
+
+        [Test]
         public void CheckIsTablutBoardInitialized()
         {
             // Setup tablut board
