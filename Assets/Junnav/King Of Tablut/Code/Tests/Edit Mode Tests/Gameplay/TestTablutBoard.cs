@@ -82,6 +82,24 @@ namespace Junnav.KingOfTablut.Tests.EditMode
         }
 
         [Test]
+        public void BoardTextLabelsTheSquaresAndMarksTheCastleWhenEmpty()
+        {
+            TablutBoard board = new();
+            string[] rows = board.ToString().Split(Environment.NewLine);
+
+            Assert.AreEqual(10, rows.Length);
+            Assert.AreEqual("    A    B    C    D    E    F    G    H    I", rows[0]);
+            StringAssert.StartsWith("9 ", rows[1]);
+            StringAssert.StartsWith("1 ", rows[9]);
+            StringAssert.Contains("\u2612", rows[TablutBoard.CastleSquare.Y + 1]);
+
+            board.SetPiece(TablutPieceType.WhiteKing, TablutBoard.CastleSquare);
+            string occupiedBoard = board.ToString();
+            StringAssert.Contains("\u2654", occupiedBoard);
+            StringAssert.DoesNotContain("\u2612", occupiedBoard);
+        }
+
+        [Test]
         public void CheckIsTablutBoardInitialized()
         {
             // Setup tablut board

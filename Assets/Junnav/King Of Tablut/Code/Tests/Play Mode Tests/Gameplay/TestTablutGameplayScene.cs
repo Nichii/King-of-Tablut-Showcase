@@ -4,6 +4,8 @@ using NUnit.Framework;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -685,6 +687,102 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             yield return Navigate("Next");
             yield return null;
             Assert.That(scrollbar.value, Is.EqualTo(1.0f).Within(0.01f));
+        }
+
+        [UnityTest]
+        public IEnumerator CompactTutorialScrollsWithTheWheelAndTrackpadOverTheGuide()
+        {
+            yield return OpenPortraitTutorial();
+
+            ScrollRect guide = GameObject.Find("Tutorial Scroll View").GetComponent<ScrollRect>();
+            System.Action restoreInputSettings = AllowInputWithoutGameViewFocus();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                // A trackpad can send a fractional wheel delta instead of a whole notch.
+                Vector2 viewportCenter = RectTransformUtility.WorldToScreenPoint(null, guide.viewport.position);
+                InputSystem.QueueStateEvent(mouse, new MouseState
+                {
+                    position = viewportCenter,
+                    scroll = new Vector2(0.0f, -0.25f)
+                });
+                yield return null;
+                Assert.Less(guide.verticalNormalizedPosition, 1.0f);
+
+                guide.verticalNormalizedPosition = 1.0f;
+                Vector2 nextButton = RectTransformUtility.WorldToScreenPoint(null, GameObject.Find("Next").transform.position);
+                InputSystem.QueueStateEvent(mouse, new MouseState
+                {
+                    position = nextButton,
+                    scroll = new Vector2(0.0f, -120.0f)
+                });
+                yield return null;
+                Assert.Less(guide.verticalNormalizedPosition, 1.0f, "The wheel should also work over the guide buttons.");
+                Assert.AreEqual("1 / 6", GameObject.Find("Tutorial Progress").GetComponent<TMP_Text>().text);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                restoreInputSettings();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CompactTutorialArrowKeysScrollWithoutMovingButtonFocus()
+        {
+            yield return OpenPortraitTutorial();
+
+            ScrollRect guide = GameObject.Find("Tutorial Scroll View").GetComponent<ScrollRect>();
+            GameObject next = EventSystem.current.currentSelectedGameObject;
+            Assert.AreSame(GameObject.Find("Next"), next);
+            System.Action restoreInputSettings = AllowInputWithoutGameViewFocus();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.DownArrow));
+                yield return null;
+                yield return null;
+                float scrollAfterDown = guide.verticalNormalizedPosition;
+                Assert.Less(scrollAfterDown, 1.0f);
+                Assert.AreSame(next, EventSystem.current.currentSelectedGameObject);
+
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.UpArrow));
+                yield return null;
+                yield return null;
+                Assert.Greater(guide.verticalNormalizedPosition, scrollAfterDown);
+                Assert.AreSame(next, EventSystem.current.currentSelectedGameObject);
+
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftArrow));
+                yield return null;
+                yield return null;
+                Assert.AreSame(GameObject.Find("Back"), EventSystem.current.currentSelectedGameObject);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                restoreInputSettings();
+            }
+        }
+
+        private static System.Action AllowInputWithoutGameViewFocus()
+        {
+            InputSettings settings = InputSystem.settings;
+            InputSettings.BackgroundBehavior backgroundBehavior = settings.backgroundBehavior;
+            // The batch runner still needs to forward virtual device input to the game.
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            InputSettings.EditorInputBehaviorInPlayMode editorBehavior = settings.editorInputBehaviorInPlayMode;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            return () =>
+            {
+                settings.backgroundBehavior = backgroundBehavior;
+#if UNITY_EDITOR
+                settings.editorInputBehaviorInPlayMode = editorBehavior;
+#endif
+            };
         }
 
         private static IEnumerator OpenPortraitTutorial()

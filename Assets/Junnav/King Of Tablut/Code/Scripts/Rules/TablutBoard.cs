@@ -1,4 +1,3 @@
-using System;
 using System.Text;
 
 namespace Junnav.KingOfTablut.Gameplay
@@ -54,12 +53,14 @@ namespace Junnav.KingOfTablut.Gameplay
         public override string ToString()
         {
             StringBuilder builder = new();
-
-            builder.Append("    A    B    C    D    E    F    G    H    I");
-            builder.Append(Environment.NewLine);
-
             int boardWidth = boardPositions.GetLength(0);
             int boardHeight = boardPositions.GetLength(1);
+
+            for (int x = 0; x < boardWidth; x++)
+            {
+                builder.Append("    ").Append((char)('A' + x));
+            }
+            builder.AppendLine();
 
             for (int y = 0; y < boardHeight; y++)
             {
@@ -71,7 +72,8 @@ namespace Junnav.KingOfTablut.Gameplay
                     switch (boardPositions[x, y])
                     {
                         case TablutPieceType.Empty:
-                            if (x == 4 && y == 4)
+                            // An occupied castle displays its piece like any other square.
+                            if (x == CastleSquare.X && y == CastleSquare.Y)
                             {
                                 builder.Append("\u2612");
                             }
@@ -94,12 +96,12 @@ namespace Junnav.KingOfTablut.Gameplay
                             break;
                     }
 
-                    if (x < boardPositions.GetLength(0) - 1)
+                    if (x < boardWidth - 1)
                         builder.Append(" ");
                 }
 
-                if (y < boardPositions.GetLength(1) - 1)
-                    builder.Append(Environment.NewLine);
+                if (y < boardHeight - 1)
+                    builder.AppendLine();
             }
             return builder.ToString();
         }

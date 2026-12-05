@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "UnityEngine.TestRunner",
+        "Unity.InputSystem",
         "UnityEngine.UI",
         "Unity.TextMeshPro",
         "UnityEditor.TestRunner",
