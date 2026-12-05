@@ -54,7 +54,6 @@ namespace Junnav.KingOfTablut
             desktopView.gameObject.SetActive(!compact);
             compactView.gameObject.SetActive(compact);
             activeView = nextView;
-            matchHud?.SetCompact(compact);
             Show(screen);
         }
 

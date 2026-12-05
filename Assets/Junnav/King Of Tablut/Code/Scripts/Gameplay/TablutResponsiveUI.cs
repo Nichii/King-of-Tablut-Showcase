@@ -19,6 +19,7 @@ namespace Junnav.KingOfTablut
         [SerializeField] private Vector2 portraitReferenceSize = new(280.0f, 380.0f);
 
         private TablutMatchMenu menu;
+        private TablutMatchHud matchHud;
         private CanvasScaler menuScaler;
         private CanvasScaler hudScaler;
         private TablutSafeArea menuSafeArea;
@@ -31,6 +32,7 @@ namespace Junnav.KingOfTablut
         internal void Bind(TablutMatchMenu matchMenu, TablutMatchHud hud)
         {
             menu = matchMenu;
+            matchHud = hud;
             menuScaler = GetComponent<CanvasScaler>();
             menuSafeArea = GetComponent<TablutSafeArea>();
             hudScaler = hud != null ? hud.GetComponent<CanvasScaler>() : null;
@@ -104,8 +106,15 @@ namespace Junnav.KingOfTablut
             }
 
             SetScale(menuScaler, compact, scale);
-            SetScale(hudScaler, compact, scale);
             menu.SetCompact(compact);
+            matchHud?.SetCompact(portrait);
+            if (!portrait && compact && hudScaler != null)
+            {
+                // A short landscape window still has room for corner controls if they fit its usable height.
+                Vector2 reference = hudScaler.referenceResolution;
+                scale *= Mathf.Min(size.x / reference.x, size.y / reference.y);
+            }
+            SetScale(hudScaler, compact, scale);
             layoutChanged = true;
         }
 

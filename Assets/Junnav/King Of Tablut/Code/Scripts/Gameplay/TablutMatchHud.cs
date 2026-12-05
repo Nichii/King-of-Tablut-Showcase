@@ -44,7 +44,7 @@ namespace Junnav.KingOfTablut
             compact.root.SetActive(useCompact);
         }
 
-        internal Rect GetBoardViewport(Rect pixels, Rect board)
+        internal Rect GetBoardViewport(Rect pixels, Rect board, bool landscape)
         {
             Rect fullViewport = new(0.0f, 0.0f, 1.0f, 1.0f);
             bool useCompact = compact.root.activeSelf;
@@ -59,6 +59,15 @@ namespace Junnav.KingOfTablut
 
             Rect status = GetViewportRect(view.status, pixels);
             Rect menu = GetViewportRect((RectTransform)view.menu.transform, pixels);
+            Rect feedback = view.feedbackPanel != null ? GetViewportRect(view.feedbackPanel, pixels) : default;
+            if (landscape)
+            {
+                // In landscape, use the space beside a corner panel before reserving a full band.
+                Rect room = KeepBoardClear(safe, board, status);
+                room = KeepBoardClear(room, board, menu);
+                return KeepBoardClear(room, board, feedback);
+            }
+
             if (!useCompact && !board.Overlaps(status) && !board.Overlaps(menu))
             {
                 return safe;
@@ -66,7 +75,7 @@ namespace Junnav.KingOfTablut
 
             float top = Mathf.Min(safe.yMax, Mathf.Min(status.yMin, menu.yMin));
             float bottom = view.feedbackPanel != null
-                ? Mathf.Max(safe.yMin, GetViewportRect(view.feedbackPanel, pixels).yMax)
+                ? Mathf.Max(safe.yMin, feedback.yMax)
                 : safe.yMin;
             // A browser can briefly report a smaller canvas before the HUD has reflowed.
             if (top <= bottom)
@@ -80,6 +89,29 @@ namespace Junnav.KingOfTablut
             return halfHeight > 0.0f
                 ? Rect.MinMaxRect(safe.xMin, centerY - halfHeight, safe.xMax, centerY + halfHeight)
                 : Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top);
+        }
+
+        private static Rect KeepBoardClear(Rect room, Rect board, Rect panel)
+        {
+            if (!room.Overlaps(panel) || !board.Overlaps(panel) || panel.width <= 0.0f || panel.height <= 0.0f)
+            {
+                return room;
+            }
+
+            Vector2 center = room.center;
+            float horizontalGap = Mathf.Max(panel.xMin - center.x, center.x - panel.xMax);
+            float verticalGap = Mathf.Max(panel.yMin - center.y, center.y - panel.yMax);
+            if (horizontalGap <= 0.0f && verticalGap <= 0.0f)
+            {
+                return room;
+            }
+
+            // Compare each gap to the current board footprint so we keep the larger playable view.
+            float boardHalfWidth = Mathf.Max(center.x - board.xMin, board.xMax - center.x);
+            float boardHalfHeight = Mathf.Max(center.y - board.yMin, board.yMax - center.y);
+            return horizontalGap / boardHalfWidth > verticalGap / boardHalfHeight
+                ? Rect.MinMaxRect(center.x - horizontalGap, room.yMin, center.x + horizontalGap, room.yMax)
+                : Rect.MinMaxRect(room.xMin, center.y - verticalGap, room.xMax, center.y + verticalGap);
         }
 
         private Rect GetViewportRect(RectTransform control, Rect pixels)

@@ -195,6 +195,74 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LandscapeKeepsTheAuthoredBoardScaleAndBothOrientationsKeepTheTilt()
+        {
+            Vector3 authoredPosition = default;
+            Quaternion authoredRotation = default;
+            float authoredFieldOfView = 0.0f;
+            void RecordAuthoredCamera(Scene scene, LoadSceneMode mode)
+            {
+                Camera camera = Camera.main;
+                authoredPosition = camera.transform.position;
+                authoredRotation = camera.transform.rotation;
+                authoredFieldOfView = camera.fieldOfView;
+            }
+
+            SceneManager.sceneLoaded += RecordAuthoredCamera;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= RecordAuthoredCamera;
+            }
+            yield return Navigate("Play Local");
+
+            Camera playingCamera = Camera.main;
+            Bounds surface = Object.FindFirstObjectByType<TablutBoardView>().GetComponent<BoxCollider>().bounds;
+            float authoredHeight = GetProjectedBoardHeight(surface, authoredPosition, authoredRotation, authoredFieldOfView);
+            TablutResponsiveUI responsive = Object.FindFirstObjectByType<TablutResponsiveUI>();
+            responsive.enabled = false;
+            var resize = typeof(TablutResponsiveUI).GetMethod("ApplyViewport",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Rect display = playingCamera.pixelRect;
+            Vector2[] sizes = { new(844, 390), new(1280, 720), new(320, 568) };
+            foreach (Vector2 size in sizes)
+            {
+                // Give the camera and HUD the same aspect ratio inside the test runner's Game view.
+                Vector2 frame = size * Mathf.Min(display.width / size.x, display.height / size.y);
+                Vector2 fraction = new(frame.x / display.width, frame.y / display.height);
+                Rect safeViewport = new((Vector2.one - fraction) * 0.5f, fraction);
+                playingCamera.pixelRect = new Rect(display.center - frame * 0.5f, frame);
+                playingCamera.aspect = size.x / size.y;
+                resize.Invoke(responsive, new object[] { size, Mathf.RoundToInt(frame.y), safeViewport });
+                Canvas.ForceUpdateCanvases();
+                yield return null;
+                yield return null;
+
+                Assert.That(Quaternion.Angle(authoredRotation, playingCamera.transform.rotation), Is.LessThan(0.01f));
+                if (size.x > size.y)
+                {
+                    float height = GetProjectedBoardHeight(surface, playingCamera.transform.position,
+                        playingCamera.transform.rotation, playingCamera.fieldOfView);
+                    Assert.That(height / authoredHeight, Is.InRange(0.96f, 1.04f), $"Board scale at {size}.");
+                }
+            }
+        }
+
+        private static float GetProjectedBoardHeight(Bounds surface, Vector3 position, Quaternion rotation, float fieldOfView)
+        {
+            Quaternion inverse = Quaternion.Inverse(rotation);
+            float slope = Mathf.Tan(fieldOfView * Mathf.Deg2Rad * 0.5f);
+            Vector3 near = new(surface.center.x, surface.max.y, surface.min.z);
+            Vector3 far = new(surface.center.x, surface.max.y, surface.max.z);
+            near = inverse * (near - position);
+            far = inverse * (far - position);
+            return Mathf.Abs(far.y / far.z - near.y / near.z) / (2.0f * slope);
+        }
+
+        [UnityTest]
         public IEnumerator WheelZoomsAndLeftDragPansWithoutSelectingASquare()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");

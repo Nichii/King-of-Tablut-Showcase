@@ -24,6 +24,10 @@ For the latest menus, open `TablutGameplayScene` in Unity **6000.3.24f1** and en
 
 Click one of your pieces to see its legal destinations, then click a marked square. Pieces slide to their destinations, and captured pawns shrink away before play continues. Open **Menu** during the match to resume, restart, open **How to Play**, or return to the main menu. The result screen shows who won and why. Choose **Play Again** to start a fresh match in the same mode.
 
+Scroll the mouse wheel over the board to zoom, then hold the left mouse button and drag to pan. On a touchscreen, pinch to zoom and drag to pan. Rotating the device or resizing the window restores the full-board view.
+
+When **How to Play** has a scrollbar, swipe the lesson or drag the scrollbar on a touchscreen. With a mouse or trackpad, scroll over the guide. On a keyboard, use **Up** and **Down** to scroll and **Left** and **Right** to move between **Back** and **Next**.
+
 See the [Tablut rules](Docs/Rules.md) for movement, captures, and how a match ends.
 
 ### Try the King Escape scenario

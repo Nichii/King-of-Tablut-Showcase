@@ -23,12 +23,12 @@ namespace Junnav.KingOfTablut
             }
         }
 
-        internal Vector3 Fit(Rect viewport, Vector2 slope, float nearClip, float padding)
+        internal Vector3 Fit(Rect viewport, Vector2 slope, float nearClip, float padding, float preferredDepth)
         {
             Vector2 inset = viewport.size * padding;
             Axis horizontal = new(viewport.xMin + inset.x, viewport.xMax - inset.x, slope.x);
             Axis vertical = new(viewport.yMin + inset.y, viewport.yMax - inset.y, slope.y);
-            float depthOffset = 0.0f;
+            float depthOffset = preferredDepth;
             foreach (Vector3 corner in corners)
             {
                 horizontal.Include(corner.x, corner.z);

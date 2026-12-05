@@ -16,9 +16,12 @@ namespace Junnav.KingOfTablut
 
         private Camera boardCamera;
         private TablutBoardFraming framing;
+        private TablutBoardFraming surfaceFraming;
         private Vector3 focus;
         private Quaternion boardRotation;
         private float verticalSlope;
+        private float landscapeSlope;
+        private float authoredDepth;
         private Rect previousPixels;
         private float previousAspect;
         private Vector3 fittedOffset;
@@ -42,6 +45,24 @@ namespace Junnav.KingOfTablut
             bounds.Encapsulate(surface.max + Vector3.up * pieceClearance);
             focus = new Vector3(surface.center.x, surface.max.y, surface.center.z);
             framing = new TablutBoardFraming(bounds, focus, boardRotation);
+            Bounds playingSurface = new(focus, new Vector3(surface.size.x, 0.0f, surface.size.z));
+            surfaceFraming = new TablutBoardFraming(playingSurface, focus, boardRotation);
+
+            Vector3 authoredOffset = Quaternion.Inverse(boardRotation) * (transform.position - focus);
+            authoredDepth = Mathf.Max(0.0f, -authoredOffset.z);
+            landscapeSlope = verticalSlope;
+            if (authoredDepth > surface.extents.magnitude + boardCamera.nearClipPlane)
+            {
+                // Centering a tilted camera changes the apparent height even at the same depth.
+                // Use the authored projection of the playing surface to preserve its scale.
+                Vector3 centeredOffset = new(0.0f, 0.0f, authoredOffset.z);
+                float authoredHeight = surfaceFraming.Project(authoredOffset, Vector2.one).height;
+                float centeredHeight = surfaceFraming.Project(centeredOffset, Vector2.one).height;
+                if (authoredHeight > 0.0f && centeredHeight > 0.0f)
+                {
+                    landscapeSlope *= centeredHeight / authoredHeight;
+                }
+            }
         }
 
         private void LateUpdate()
@@ -62,22 +83,35 @@ namespace Junnav.KingOfTablut
                 pan = Vector2.zero;
             }
 
-            fittedSlope = new Vector2(verticalSlope * aspect, verticalSlope);
+            bool landscape = aspect >= 1.0f;
+            float slopeY = landscape ? landscapeSlope : verticalSlope;
+            float preferredDepth = landscape ? authoredDepth : 0.0f;
+            fittedSlope = new Vector2(slopeY * aspect, slopeY);
             Rect available = FullViewport;
-            fittedOffset = framing.Fit(FullViewport, fittedSlope, boardCamera.nearClipPlane, viewportPadding);
+            fittedOffset = framing.Fit(FullViewport, fittedSlope, boardCamera.nearClipPlane, viewportPadding, preferredDepth);
             if (matchHud != null)
             {
                 // A wide board can sit beside the HUD. Only reserve a full band when the HUD needs it.
-                Rect boardViewport = framing.Project(fittedOffset, fittedSlope);
-                available = matchHud.GetBoardViewport(pixels, boardViewport);
+                TablutBoardFraming hudFootprint = landscape ? surfaceFraming : framing;
+                Rect boardViewport = hudFootprint.Project(fittedOffset, fittedSlope);
+                available = matchHud.GetBoardViewport(pixels, boardViewport, landscape);
                 if (available != FullViewport)
                 {
-                    fittedOffset = framing.Fit(available, fittedSlope, boardCamera.nearClipPlane, viewportPadding);
+                    fittedOffset = framing.Fit(available, fittedSlope, boardCamera.nearClipPlane, viewportPadding, preferredDepth);
                 }
             }
 
             Vector2 slope = fittedSlope / zoom;
-            pan = zoom > 1.0f ? framing.ClampPan(fittedOffset, available, slope, pan) : Vector2.zero;
+            if (zoom > 1.0f)
+            {
+                // A zoomed board can cross a HUD panel even when the fitted playing surface misses it.
+                Rect panViewport = landscape && matchHud != null ? matchHud.GetBoardViewport(pixels, FullViewport, true) : available;
+                pan = framing.ClampPan(fittedOffset, panViewport, slope, pan);
+            }
+            else
+            {
+                pan = Vector2.zero;
+            }
             Vector3 offset = fittedOffset + new Vector3(pan.x, pan.y, 0.0f);
             Vector3 position = focus + boardRotation * offset;
             if (transform.position != position)
