@@ -42,11 +42,13 @@ namespace Junnav.KingOfTablut
         private readonly GameObject[,] pieces = new GameObject[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
         private readonly TablutPieceType[,] displayedPieces = new TablutPieceType[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
         private readonly List<LineRenderer> markers = new();
+        private TablutBoardNavigation navigation;
 
         public event Action<BoardPosition> SquareClicked;
 
         private void Awake()
         {
+            navigation = GetComponent<TablutBoardNavigation>();
             // Match the hit area to the grid while keeping the collider's authored thickness and center.
             BoxCollider surface = GetComponent<BoxCollider>();
             Vector2 boardSize = piecePositions.BoardSize;
@@ -55,7 +57,8 @@ namespace Junnav.KingOfTablut
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (eventData.button != PointerEventData.InputButton.Left)
+            if (eventData.button != PointerEventData.InputButton.Left
+                || (navigation != null && navigation.SuppressesClick(eventData.pointerId)))
             {
                 return;
             }

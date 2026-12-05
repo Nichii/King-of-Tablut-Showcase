@@ -139,7 +139,7 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             Canvas.ForceUpdateCanvases();
             yield return null;
             yield return null;
-            Assert.AreEqual(landscapePosition, camera.transform.position);
+            Assert.That(Vector3.Distance(landscapePosition, camera.transform.position), Is.LessThan(0.0001f));
             Assert.AreEqual(landscapeRotation, camera.transform.rotation);
             AssertFeedback("Attackers to move", "Select a marked square.");
 
@@ -147,6 +147,222 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             ClickSquare(boardView, piecePositions, camera, destination);
             yield return WaitForBoard(() => GetPiecesAt(piecePositions, destination).Length == 1);
             Assert.AreEqual(0, GetPiecesAt(piecePositions, left).Length);
+        }
+
+        [UnityTest]
+        public IEnumerator FitsTheWholeBoardAroundTheCenterAcrossAspectRatios()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            Camera camera = Camera.main;
+            TablutBoardView board = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions positions = board.GetComponent<SetupPiecePositions>();
+            TablutResponsiveUI responsive = Object.FindFirstObjectByType<TablutResponsiveUI>();
+            responsive.enabled = false;
+            var resize = typeof(TablutResponsiveUI).GetMethod("Apply",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Vector2[] sizes = { new(1280, 720), new(844, 390), new(320, 568), new(2048, 640) };
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            PointerEventData pointer = new(EventSystem.current);
+            foreach (Vector2 size in sizes)
+            {
+                camera.aspect = size.x / size.y;
+                resize.Invoke(responsive, new object[] { size, Screen.height });
+                Canvas.ForceUpdateCanvases();
+                yield return null;
+                yield return null;
+
+                Vector3 center = camera.WorldToViewportPoint(positions.transform.position);
+                Assert.That(center.x, Is.EqualTo(0.5f).Within(0.025f), $"Horizontal center at {size}.");
+                Assert.That(center.y, Is.EqualTo(0.5f).Within(0.025f), $"Vertical center at {size}.");
+                for (int x = 0; x < TablutBoard.TotalHorizontalSquares; x++)
+                {
+                    for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
+                    {
+                        BoardPosition square = new(x, y);
+                        Vector3 world = positions.transform.TransformPoint(positions.GetLocalPosition(square));
+                        Vector3 point = camera.WorldToViewportPoint(world);
+                        Assert.That(point.x, Is.InRange(0.01f, 0.99f), $"Square {square} at {size}.");
+                        Assert.That(point.y, Is.InRange(0.01f, 0.99f), $"Square {square} at {size}.");
+                        pointer.position = camera.WorldToScreenPoint(world);
+                        EventSystem.current.RaycastAll(pointer, hits);
+                        Assert.IsNotEmpty(hits, $"Square {square} at {size}.");
+                        Assert.AreSame(board.gameObject, hits[0].gameObject, $"Square {square} at {size}.");
+                    }
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WheelZoomsAndLeftDragPansWithoutSelectingASquare()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            Camera camera = Camera.main;
+            TablutBoardView board = Object.FindFirstObjectByType<TablutBoardView>();
+            Vector2 center = camera.WorldToScreenPoint(board.transform.position);
+            float fittedFieldOfView = camera.fieldOfView;
+            int clicks = 0;
+            board.SquareClicked += _ => clicks++;
+            System.Action restoreInputSettings = AllowInputWithoutGameViewFocus();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = center, scroll = new Vector2(0, 120) });
+                yield return null;
+                yield return null;
+                Assert.Less(camera.fieldOfView, fittedFieldOfView);
+
+                Vector3 beforeDrag = camera.transform.position;
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = center, buttons = 1 });
+                yield return null;
+                Vector2 dragEnd = center + Vector2.right * 35;
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = dragEnd, buttons = 1 });
+                yield return null;
+                yield return null;
+                Assert.AreNotEqual(beforeDrag, camera.transform.position);
+
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = dragEnd });
+                yield return null;
+                Assert.AreEqual(0, clicks);
+
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = dragEnd, scroll = new Vector2(0, -1200) });
+                yield return null;
+                yield return null;
+                Assert.That(camera.fieldOfView, Is.EqualTo(fittedFieldOfView).Within(0.01f));
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                restoreInputSettings();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PinchZoomsAndMovesTheBoardWithoutTurningEitherFingerIntoATap()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            Camera camera = Camera.main;
+            TablutBoardView board = Object.FindFirstObjectByType<TablutBoardView>();
+            Vector2 center = camera.WorldToScreenPoint(board.transform.position);
+            float fittedFieldOfView = camera.fieldOfView;
+            int clicks = 0;
+            board.SquareClicked += _ => clicks++;
+            System.Action restoreInputSettings = AllowInputWithoutGameViewFocus();
+            Touchscreen screen = InputSystem.AddDevice<Touchscreen>();
+            try
+            {
+                QueueTouch(screen, 1, center - Vector2.right * 25, UnityEngine.InputSystem.TouchPhase.Began);
+                QueueTouch(screen, 2, center + Vector2.right * 25, UnityEngine.InputSystem.TouchPhase.Began);
+                yield return null;
+                QueueTouch(screen, 1, center - Vector2.right * 55, UnityEngine.InputSystem.TouchPhase.Moved);
+                QueueTouch(screen, 2, center + Vector2.right * 55, UnityEngine.InputSystem.TouchPhase.Moved);
+                yield return null;
+                yield return null;
+                Assert.Less(camera.fieldOfView, fittedFieldOfView);
+
+                Vector3 beforePan = camera.transform.position;
+                Vector2 movedCenter = center + Vector2.right * 30;
+                QueueTouch(screen, 1, movedCenter - Vector2.right * 55, UnityEngine.InputSystem.TouchPhase.Moved);
+                QueueTouch(screen, 2, movedCenter + Vector2.right * 55, UnityEngine.InputSystem.TouchPhase.Moved);
+                yield return null;
+                yield return null;
+                Assert.AreNotEqual(beforePan, camera.transform.position);
+                QueueTouch(screen, 1, movedCenter - Vector2.right * 55, UnityEngine.InputSystem.TouchPhase.Ended);
+                QueueTouch(screen, 2, movedCenter + Vector2.right * 55, UnityEngine.InputSystem.TouchPhase.Ended);
+                yield return null;
+                Assert.AreEqual(0, clicks);
+
+                Vector2 tap = camera.WorldToScreenPoint(board.transform.position);
+                QueueTouch(screen, 3, tap - Vector2.right * 12, UnityEngine.InputSystem.TouchPhase.Began);
+                QueueTouch(screen, 4, tap + Vector2.right * 12, UnityEngine.InputSystem.TouchPhase.Began);
+                yield return null;
+                QueueTouch(screen, 3, tap - Vector2.right * 12, UnityEngine.InputSystem.TouchPhase.Ended);
+                QueueTouch(screen, 4, tap + Vector2.right * 12, UnityEngine.InputSystem.TouchPhase.Ended);
+                yield return null;
+                Assert.AreEqual(0, clicks, "Two fingers should never become taps, even if neither crossed the drag threshold.");
+
+                QueueTouch(screen, 5, tap, UnityEngine.InputSystem.TouchPhase.Began);
+                yield return null;
+                QueueTouch(screen, 5, tap, UnityEngine.InputSystem.TouchPhase.Ended);
+                yield return null;
+                Assert.AreEqual(1, clicks, "A separate tap after a pinch should still select a square.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(screen);
+                restoreInputSettings();
+            }
+        }
+
+        private static void QueueTouch(Touchscreen screen, int id, Vector2 position, UnityEngine.InputSystem.TouchPhase phase)
+        {
+            InputSystem.QueueStateEvent(screen, new TouchState { touchId = id, position = position, phase = phase });
+        }
+
+        [UnityTest]
+        public IEnumerator CanPanToAndClickBothCornersAtMaximumZoom()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            Camera camera = Camera.main;
+            TablutBoardView board = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions positions = board.GetComponent<SetupPiecePositions>();
+            PointerEventData pointer = new(EventSystem.current)
+            {
+                position = camera.WorldToScreenPoint(board.transform.position),
+                scrollDelta = Vector2.up * 120.0f,
+                button = PointerEventData.InputButton.Left
+            };
+            Assert.IsTrue(ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.scrollHandler));
+            yield return null;
+            yield return null;
+
+            BoardPosition? clicked = null;
+            board.SquareClicked += square => clicked = square;
+            pointer.delta = camera.pixelRect.size * 2.0f;
+            Assert.IsTrue(ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.dragHandler));
+            yield return null;
+            yield return null;
+            BoardPosition firstCorner = new(0, 0);
+            ClickSquare(board, positions, camera, firstCorner);
+            Assert.AreEqual(firstCorner, clicked);
+
+            pointer.delta = -pointer.delta;
+            Assert.IsTrue(ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.dragHandler));
+            yield return null;
+            yield return null;
+            BoardPosition lastCorner = new(TablutBoard.TotalHorizontalSquares - 1, TablutBoard.TotalVerticalSquares - 1);
+            ClickSquare(board, positions, camera, lastCorner);
+            Assert.AreEqual(lastCorner, clicked);
+        }
+
+        [UnityTest]
+        public IEnumerator MapsExactHalfSquareBoundariesToTheNextSquare()
+        {
+            GameObject board = new("Test Board");
+            try
+            {
+                SetupPiecePositions positions = board.AddComponent<SetupPiecePositions>();
+                const float boundary = -3.5f * 0.175f;
+                const float adjacentPoint = 0.00001f;
+
+                Assert.AreEqual(new BoardPosition(1, 1), positions.GetBoardPosition(new Vector3(boundary, 0.0f, boundary)));
+                Assert.AreEqual(new BoardPosition(0, 0),
+                    positions.GetBoardPosition(new Vector3(boundary - adjacentPoint, 0.0f, boundary - adjacentPoint)));
+                Assert.AreEqual(new BoardPosition(1, 1),
+                    positions.GetBoardPosition(new Vector3(boundary + adjacentPoint, 0.0f, boundary + adjacentPoint)));
+            }
+            finally
+            {
+                Object.Destroy(board);
+            }
+            yield return null;
         }
 
         [UnityTest]

@@ -23,9 +23,18 @@ namespace Junnav.KingOfTablut
         {
             Vector3 localPosition = transform.InverseTransformPoint(worldPosition);
 
-            // Board Y follows world Z. Half-square boundaries belong to the next square.
-            return new BoardPosition(Mathf.FloorToInt(localPosition.x / positionSpacing + 0.5f) + TablutBoard.CenterHorizontalSquare,
-                Mathf.FloorToInt(localPosition.z / positionSpacing + 0.5f) + TablutBoard.CenterVerticalSquare);
+            // Board Y follows world Z.
+            return new BoardPosition(GetSquareOffset(localPosition.x) + TablutBoard.CenterHorizontalSquare,
+                GetSquareOffset(localPosition.z) + TablutBoard.CenterVerticalSquare);
+        }
+
+        private int GetSquareOffset(float coordinate)
+        {
+            int lowerSquare = Mathf.FloorToInt(coordinate / positionSpacing);
+            // Compare in board-local units so rounding the quotient cannot move an exact midpoint.
+            float midpoint = (lowerSquare + 0.5f) * positionSpacing;
+            bool reachedNextSquare = positionSpacing > 0.0f ? coordinate >= midpoint : coordinate <= midpoint;
+            return reachedNextSquare ? lowerSquare + 1 : lowerSquare;
         }
     }
 }

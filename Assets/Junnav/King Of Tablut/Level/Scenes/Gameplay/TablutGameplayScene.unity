@@ -889,6 +889,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1738343583142610150, guid: 335895a58bb682040ba70aa7c05e2ae3, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1982999563346238219}
+    - targetCorrespondingSourceObject: {fileID: 1738343583142610150, guid: 335895a58bb682040ba70aa7c05e2ae3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1982999563346238222}
   m_SourcePrefab: {fileID: 100100000, guid: 335895a58bb682040ba70aa7c05e2ae3, type: 3}
 --- !u!114 &1982999563346238217 stripped
 MonoBehaviour:
@@ -944,6 +947,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.6425, y: 0.025, z: 1.6425}
   m_Center: {x: 0, y: -0.0125, z: 0}
+--- !u!114 &1982999563346238222
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1982999563346238218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18b9307f532d4295b71fa5f3a012ec22, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutBoardNavigation
+  boardCamera: {fileID: 330585549}
+  wheelZoomSensitivity: 0.035
 --- !u!1001 &6413335112007452387
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1139,6 +1156,7 @@ MonoBehaviour:
   matchHud: {fileID: 6431254526055159994}
   pieceClearance: 0.25
   viewportPadding: 0.025
+  maximumZoom: 3
 --- !u!23 &1982999563346238221 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 5660412106591625440, guid: 335895a58bb682040ba70aa7c05e2ae3, type: 3}

@@ -6,7 +6,7 @@ namespace Junnav.KingOfTablut
     {
         private readonly Vector3[] corners = new Vector3[8];
 
-        internal TablutBoardFraming(Bounds bounds, Vector3 position, Quaternion rotation)
+        internal TablutBoardFraming(Bounds bounds, Vector3 focus, Quaternion rotation)
         {
             Quaternion inverseRotation = Quaternion.Inverse(rotation);
             int index = 0;
@@ -17,7 +17,7 @@ namespace Junnav.KingOfTablut
                     for (int z = -1; z <= 1; z += 2)
                     {
                         Vector3 corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3(x, y, z));
-                        corners[index++] = inverseRotation * (corner - position);
+                        corners[index++] = inverseRotation * (corner - focus);
                     }
                 }
             }
@@ -37,7 +37,21 @@ namespace Junnav.KingOfTablut
             }
 
             depthOffset = Mathf.Max(depthOffset, Mathf.Max(horizontal.RequiredDepth, vertical.RequiredDepth));
-            return new Vector3(horizontal.ClosestOffset(depthOffset), vertical.ClosestOffset(depthOffset), -depthOffset);
+            return new Vector3(-horizontal.CenterSlope * depthOffset, -vertical.CenterSlope * depthOffset, -depthOffset);
+        }
+
+        internal Vector2 ClampPan(Vector3 fittedOffset, Rect viewport, Vector2 slope, Vector2 pan)
+        {
+            Axis horizontal = new(viewport.xMin, viewport.xMax, slope.x);
+            Axis vertical = new(viewport.yMin, viewport.yMax, slope.y);
+            foreach (Vector3 corner in corners)
+            {
+                Vector3 point = corner - fittedOffset;
+                horizontal.Include(point.x, point.z);
+                vertical.Include(point.y, point.z);
+            }
+
+            return new Vector2(horizontal.ClampPan(pan.x), vertical.ClampPan(pan.y));
         }
 
         internal Rect Project(Vector3 offset, Vector2 slope)
@@ -63,6 +77,8 @@ namespace Junnav.KingOfTablut
             private float minOffset;
             private float maxOffset;
 
+            internal float CenterSlope => (nearEdgeSlope + farEdgeSlope) * 0.5f;
+
             internal Axis(float min, float max, float slope)
             {
                 nearEdgeSlope = (2.0f * min - 1.0f) * slope;
@@ -71,8 +87,9 @@ namespace Junnav.KingOfTablut
                 maxOffset = float.PositiveInfinity;
             }
 
-            // Moving the camera back widens the range of lateral offsets that keep every corner in view.
-            internal float RequiredDepth => (minOffset - maxOffset) / (farEdgeSlope - nearEdgeSlope);
+            // Find the distance needed on both sides while the focus stays on the center ray.
+            internal float RequiredDepth => Mathf.Max(minOffset / (farEdgeSlope - CenterSlope),
+                -maxOffset / (CenterSlope - nearEdgeSlope));
 
             internal void Include(float coordinate, float depth)
             {
@@ -80,11 +97,10 @@ namespace Junnav.KingOfTablut
                 maxOffset = Mathf.Min(maxOffset, coordinate - nearEdgeSlope * depth);
             }
 
-            internal float ClosestOffset(float depthOffset)
+            internal float ClampPan(float offset)
             {
-                // Keep the authored position on this axis whenever the board already fits.
-                return Mathf.Clamp(0.0f, minOffset - farEdgeSlope * depthOffset,
-                    maxOffset - nearEdgeSlope * depthOffset);
+                // After zooming, these limits let either edge come into view if they cannot fit together.
+                return Mathf.Clamp(offset, Mathf.Min(minOffset, maxOffset), Mathf.Max(minOffset, maxOffset));
             }
         }
     }

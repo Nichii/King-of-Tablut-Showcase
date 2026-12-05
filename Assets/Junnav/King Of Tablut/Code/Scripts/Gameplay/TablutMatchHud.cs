@@ -69,7 +69,17 @@ namespace Junnav.KingOfTablut
                 ? Mathf.Max(safe.yMin, GetViewportRect(view.feedbackPanel, pixels).yMax)
                 : safe.yMin;
             // A browser can briefly report a smaller canvas before the HUD has reflowed.
-            return top > bottom ? Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top) : safe;
+            if (top <= bottom)
+            {
+                return safe;
+            }
+
+            // Keep equal space above and below the board when the HUD leaves the safe-area center clear.
+            float centerY = safe.center.y;
+            float halfHeight = Mathf.Min(centerY - bottom, top - centerY);
+            return halfHeight > 0.0f
+                ? Rect.MinMaxRect(safe.xMin, centerY - halfHeight, safe.xMax, centerY + halfHeight)
+                : Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top);
         }
 
         private Rect GetViewportRect(RectTransform control, Rect pixels)
