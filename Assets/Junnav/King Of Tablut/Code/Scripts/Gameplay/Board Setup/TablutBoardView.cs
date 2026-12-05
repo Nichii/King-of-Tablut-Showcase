@@ -15,7 +15,18 @@ namespace Junnav.KingOfTablut
         [SerializeField] private GameObject whiteKingPrefab;
         [SerializeField] private Material markerMaterial;
 
-        private const float CaptureDuration = 0.22f;
+        [Header("Move Animation")]
+        [SerializeField, Min(0.0f)] private float baseMoveDuration = 0.16f;
+        [SerializeField, Min(0.0f)] private float moveDurationPerSquare = 0.04f;
+        [SerializeField, Min(0.0f), Tooltip("Set to zero to skip the slide.")]
+        private float maximumMoveDuration = 0.36f;
+
+        [Header("Capture Animation")]
+        [SerializeField, Min(0.0f), Tooltip("Set to zero to skip the capture animation.")]
+        private float captureDuration = 0.22f;
+        [SerializeField, Min(0.0f)] private float capturedPawnRise = 0.08f;
+        [SerializeField, Range(0.0f, 1.0f), Tooltip("Fraction of the king's scale removed at the peak of the capture animation.")]
+        private float capturedKingShrink = 0.3f;
 
         private readonly GameObject[,] pieces = new GameObject[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
         private readonly TablutPieceType[,] displayedPieces = new TablutPieceType[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
@@ -99,8 +110,8 @@ namespace Junnav.KingOfTablut
         {
             Vector3 origin = piece.localPosition;
             Vector3 destination = piecePositions.GetLocalPosition(to);
-            int distance = Mathf.Abs(to.X - from.X) + Mathf.Abs(to.Y - from.Y);
-            float duration = Mathf.Min(0.16f + distance * 0.04f, 0.36f);
+            int squaresMoved = Mathf.Abs(to.X - from.X) + Mathf.Abs(to.Y - from.Y);
+            float duration = Mathf.Min(baseMoveDuration + squaresMoved * moveDurationPerSquare, maximumMoveDuration);
 
             // Match feedback follows real time, including when the game time scale changes.
             for (float elapsed = 0.0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
@@ -115,9 +126,10 @@ namespace Junnav.KingOfTablut
 
         private IEnumerator AnimateCaptures(IReadOnlyList<CapturedPiece> captures)
         {
-            for (float elapsed = 0.0f; elapsed < CaptureDuration; elapsed += Time.unscaledDeltaTime)
+            float duration = captureDuration;
+            for (float elapsed = 0.0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
-                float progress = elapsed / CaptureDuration;
+                float progress = elapsed / duration;
                 foreach (CapturedPiece capture in captures)
                 {
                     BoardPosition position = capture.Position;
@@ -130,14 +142,14 @@ namespace Junnav.KingOfTablut
                     Vector3 scale = GetPrefab(capture.PieceType).transform.localScale;
                     if (capture.PieceType == TablutPieceType.WhiteKing)
                     {
-                        // The captured king stays on the board.
-                        piece.transform.localScale = scale * (1.0f - 0.3f * Mathf.Sin(progress * Mathf.PI));
+                        // The captured king stays on the board, so it returns to its original scale.
+                        piece.transform.localScale = scale * (1.0f - capturedKingShrink * Mathf.Sin(progress * Mathf.PI));
                     }
                     else
                     {
                         piece.transform.localScale = scale * (1.0f - progress);
                         piece.transform.localPosition = piecePositions.GetLocalPosition(position)
-                            + Vector3.up * (0.08f * progress);
+                            + Vector3.up * (capturedPawnRise * progress);
                     }
                 }
 

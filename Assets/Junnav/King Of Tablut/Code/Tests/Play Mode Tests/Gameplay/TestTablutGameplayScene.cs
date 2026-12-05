@@ -320,6 +320,45 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator BoardAnimationSettingsKeepTheExistingDefaultsAndCanSkipTheSlide()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
+            SerializedObject board = new(boardView);
+            SerializedProperty moveLimit = board.FindProperty("maximumMoveDuration");
+            Assert.IsNotNull(moveLimit, "The maximum move duration must be editable on the board view.");
+            Assert.AreEqual(0.36f, moveLimit.floatValue);
+            Assert.AreEqual(0.16f, board.FindProperty("baseMoveDuration").floatValue);
+            Assert.AreEqual(0.04f, board.FindProperty("moveDurationPerSquare").floatValue);
+            Assert.AreEqual(0.22f, board.FindProperty("captureDuration").floatValue);
+            Assert.AreEqual(0.08f, board.FindProperty("capturedPawnRise").floatValue);
+            Assert.AreEqual(0.3f, board.FindProperty("capturedKingShrink").floatValue);
+
+            moveLimit.floatValue = 0.0f;
+            board.ApplyModifiedPropertiesWithoutUndo();
+
+            BoardPosition from = new(0, 3);
+            BoardPosition to = new(0, 2);
+            GameObject pawn = GetPiecesAt(piecePositions, from)[0];
+            Vector3 origin = pawn.transform.localPosition;
+            Vector3 destination = piecePositions.GetLocalPosition(to);
+            ClickSquare(boardView, piecePositions, Camera.main, from);
+            ClickSquare(boardView, piecePositions, Camera.main, to);
+
+            // A zero duration should snap to the destination without drawing an intermediate position.
+            yield return WaitForBoard(() =>
+            {
+                Vector3 position = pawn.transform.localPosition;
+                Assert.IsTrue(position == origin || position == destination);
+                return position == destination;
+            });
+            Assert.AreSame(pawn, GetPiecesAt(piecePositions, to)[0]);
+        }
+
+        [UnityTest]
         public IEnumerator ChoosingWhiteLetsTheComputerOpenAndRepeatItsMoveAfterRestart()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
