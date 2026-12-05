@@ -320,6 +320,63 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator BoardMarkersUseTheirInspectorStyleWhenReused()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
+            BoardPosition selectedSquare = new(0, 3);
+            BoardPosition destination = new(0, 2);
+            boardView.ShowSelection(selectedSquare, new[] { destination });
+
+            LineRenderer[] markers = piecePositions.GetComponentsInChildren<LineRenderer>();
+            Assert.AreEqual(2, markers.Length);
+            Vector3 selectedCenter = piecePositions.GetLocalPosition(selectedSquare);
+            Vector3 destinationCenter = piecePositions.GetLocalPosition(destination);
+            AssertBoardMarker(markers[0], selectedCenter + new Vector3(0.082f, 0.02f, 0.0f),
+                new Color(1.0f, 0.78f, 0.32f), 0.012f, 20);
+            AssertBoardMarker(markers[1], destinationCenter + new Vector3(0.035f, 0.02f, 0.0f),
+                new Color(0.38f, 0.87f, 0.77f), 0.012f, 20);
+
+            SerializedObject board = new(boardView);
+            SerializedProperty width = board.FindProperty("markerWidth");
+            Assert.IsNotNull(width, "The marker width must be editable on the board view.");
+            width.floatValue = 0.015f;
+            board.FindProperty("markerSegments").intValue = 12;
+            board.FindProperty("markerHeight").floatValue = 0.04f;
+            board.FindProperty("selectionMarkerRadius").floatValue = 0.07f;
+            board.FindProperty("selectionMarkerColor").colorValue = Color.yellow;
+            board.FindProperty("destinationMarkerRadius").floatValue = 0.025f;
+            board.FindProperty("destinationMarkerColor").colorValue = Color.cyan;
+            board.ApplyModifiedPropertiesWithoutUndo();
+
+            // The cached renderers should pick up the updated appearance when drawn again.
+            boardView.ShowSelection(selectedSquare, new[] { destination });
+            CollectionAssert.AreEqual(markers, piecePositions.GetComponentsInChildren<LineRenderer>());
+            AssertBoardMarker(markers[0], selectedCenter + new Vector3(0.07f, 0.04f, 0.0f),
+                Color.yellow, 0.015f, 12);
+            AssertBoardMarker(markers[1], destinationCenter + new Vector3(0.025f, 0.04f, 0.0f),
+                Color.cyan, 0.015f, 12);
+
+            boardView.ShowSelection(selectedSquare, System.Array.Empty<BoardPosition>());
+            Assert.IsTrue(markers[0].gameObject.activeSelf);
+            Assert.IsFalse(markers[1].gameObject.activeSelf);
+            boardView.ClearSelection();
+            Assert.IsFalse(markers[0].gameObject.activeSelf);
+        }
+
+        private static void AssertBoardMarker(LineRenderer marker, Vector3 firstPoint, Color color, float width, int segments)
+        {
+            Assert.AreEqual(segments, marker.positionCount);
+            Assert.AreEqual(width, marker.widthMultiplier);
+            Assert.AreEqual((Color32)color, (Color32)marker.startColor);
+            Assert.AreEqual((Color32)color, (Color32)marker.endColor);
+            Assert.Less(Vector3.Distance(firstPoint, marker.GetPosition(0)), 0.0001f);
+        }
+
+        [UnityTest]
         public IEnumerator BoardAnimationSettingsKeepTheExistingDefaultsAndCanSkipTheSlide()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");

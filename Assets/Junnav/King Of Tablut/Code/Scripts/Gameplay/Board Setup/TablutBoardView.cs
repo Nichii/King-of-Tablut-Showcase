@@ -13,7 +13,6 @@ namespace Junnav.KingOfTablut
         [SerializeField] private GameObject blackPawnPrefab;
         [SerializeField] private GameObject whitePawnPrefab;
         [SerializeField] private GameObject whiteKingPrefab;
-        [SerializeField] private Material markerMaterial;
 
         [Header("Move Animation")]
         [SerializeField, Min(0.0f)] private float baseMoveDuration = 0.16f;
@@ -27,6 +26,17 @@ namespace Junnav.KingOfTablut
         [SerializeField, Min(0.0f)] private float capturedPawnRise = 0.08f;
         [SerializeField, Range(0.0f, 1.0f), Tooltip("Fraction of the king's scale removed at the peak of the capture animation.")]
         private float capturedKingShrink = 0.3f;
+
+        [Header("Board Markers")]
+        [SerializeField] private Material markerMaterial;
+        [SerializeField, Min(3)] private int markerSegments = 20;
+        [SerializeField, Min(0.0f)] private float markerWidth = 0.012f;
+        [SerializeField, Min(0.0f), Tooltip("Height above the square in board-local units.")]
+        private float markerHeight = 0.02f;
+        [SerializeField, Min(0.0f)] private float selectionMarkerRadius = 0.082f;
+        [SerializeField] private Color selectionMarkerColor = new(1.0f, 0.78f, 0.32f);
+        [SerializeField, Min(0.0f)] private float destinationMarkerRadius = 0.035f;
+        [SerializeField] private Color destinationMarkerColor = new(0.38f, 0.87f, 0.77f);
 
         private readonly GameObject[,] pieces = new GameObject[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
         private readonly TablutPieceType[,] displayedPieces = new TablutPieceType[TablutBoard.TotalHorizontalSquares, TablutBoard.TotalVerticalSquares];
@@ -160,10 +170,10 @@ namespace Junnav.KingOfTablut
         public void ShowSelection(BoardPosition selectedSquare, IReadOnlyList<BoardPosition> destinations)
         {
             ClearSelection();
-            DrawMarker(0, selectedSquare, 0.082f, new Color(1.0f, 0.78f, 0.32f));
+            DrawMarker(0, selectedSquare, selectionMarkerRadius, selectionMarkerColor);
             for (int i = 0; i < destinations.Count; i++)
             {
-                DrawMarker(i + 1, destinations[i], 0.035f, new Color(0.38f, 0.87f, 0.77f));
+                DrawMarker(i + 1, destinations[i], destinationMarkerRadius, destinationMarkerColor);
             }
         }
 
@@ -184,19 +194,22 @@ namespace Junnav.KingOfTablut
                 LineRenderer newMarker = markerObject.AddComponent<LineRenderer>();
                 newMarker.useWorldSpace = false;
                 newMarker.loop = true;
-                newMarker.positionCount = 20;
-                newMarker.widthMultiplier = 0.012f;
                 newMarker.sharedMaterial = markerMaterial;
                 markers.Add(newMarker);
             }
 
             LineRenderer marker = markers[index];
+            // Apply the style each time so cached markers pick up changes to size and color.
+            marker.positionCount = markerSegments;
+            marker.widthMultiplier = markerWidth;
             marker.startColor = color;
             marker.endColor = color;
-            Vector3 center = piecePositions.GetLocalPosition(square) + Vector3.up * 0.02f;
-            for (int i = 0; i < marker.positionCount; i++)
+            // Draw in the board's local XZ plane and lift the ring clear of the surface.
+            Vector3 center = piecePositions.GetLocalPosition(square) + Vector3.up * markerHeight;
+            float anglePerSegment = 2.0f * Mathf.PI / markerSegments;
+            for (int i = 0; i < markerSegments; i++)
             {
-                float angle = 2.0f * Mathf.PI * i / marker.positionCount;
+                float angle = anglePerSegment * i;
                 marker.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0.0f, Mathf.Sin(angle)) * radius);
             }
 
