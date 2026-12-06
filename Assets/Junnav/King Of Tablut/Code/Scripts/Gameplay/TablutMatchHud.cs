@@ -44,7 +44,7 @@ namespace Junnav.KingOfTablut
             compact.root.SetActive(useCompact);
         }
 
-        internal Rect GetBoardViewport(Rect pixels, Rect board, bool landscape)
+        internal Rect GetBoardViewport(Rect pixels, Rect board, bool landscape, ReadOnlySpan<Vector2> surface = default)
         {
             Rect fullViewport = new(0.0f, 0.0f, 1.0f, 1.0f);
             bool useCompact = compact.root.activeSelf;
@@ -63,9 +63,9 @@ namespace Junnav.KingOfTablut
             if (landscape)
             {
                 // In landscape, use the space beside a corner panel before reserving a full band.
-                Rect room = KeepBoardClear(safe, board, status);
-                room = KeepBoardClear(room, board, menu);
-                return KeepBoardClear(room, board, feedback);
+                Rect room = KeepBoardClear(safe, board, status, surface);
+                room = KeepBoardClear(room, board, menu, surface);
+                return KeepBoardClear(room, board, feedback, surface);
             }
 
             if (!useCompact && !board.Overlaps(status) && !board.Overlaps(menu))
@@ -91,9 +91,10 @@ namespace Junnav.KingOfTablut
                 : Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top);
         }
 
-        private static Rect KeepBoardClear(Rect room, Rect board, Rect panel)
+        private static Rect KeepBoardClear(Rect room, Rect board, Rect panel, ReadOnlySpan<Vector2> surface)
         {
-            if (!room.Overlaps(panel) || !board.Overlaps(panel) || panel.width <= 0.0f || panel.height <= 0.0f)
+            if (!room.Overlaps(panel) || !board.Overlaps(panel) || panel.width <= 0.0f || panel.height <= 0.0f
+                || (!surface.IsEmpty && !TablutBoardFraming.OverlapsSurface(panel, surface)))
             {
                 return room;
             }

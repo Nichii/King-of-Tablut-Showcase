@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Junnav.KingOfTablut
@@ -60,14 +61,52 @@ namespace Junnav.KingOfTablut
             Vector2 max = Vector2.negativeInfinity;
             foreach (Vector3 corner in corners)
             {
-                Vector3 point = corner - offset;
-                Vector2 viewport = new(0.5f + point.x / (2.0f * slope.x * point.z),
-                    0.5f + point.y / (2.0f * slope.y * point.z));
+                Vector2 viewport = ProjectPoint(corner - offset, slope);
                 min = Vector2.Min(min, viewport);
                 max = Vector2.Max(max, viewport);
             }
 
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        internal void ProjectSurface(Vector3 offset, Vector2 slope, Span<Vector2> surface)
+        {
+            // Follow the four XZ corners in order. Each pair shares its X coordinate.
+            surface[0] = ProjectPoint(corners[0] - offset, slope);
+            surface[1] = ProjectPoint(corners[1] - offset, slope);
+            surface[2] = ProjectPoint(corners[5] - offset, slope);
+            surface[3] = ProjectPoint(corners[4] - offset, slope);
+        }
+
+        internal static bool OverlapsSurface(Rect panel, ReadOnlySpan<Vector2> surface)
+        {
+            Vector2 halfSize = panel.size * 0.5f;
+            for (int i = 0; i < surface.Length; i++)
+            {
+                Vector2 start = surface[i];
+                Vector2 edge = surface[(i + 1) % surface.Length] - start;
+                Vector2 inward = new(-edge.y, edge.x);
+                Vector2 opposite = surface[(i + 2) % surface.Length] - start;
+                if (Vector2.Dot(inward, opposite) < 0.0f)
+                {
+                    inward = -inward;
+                }
+
+                // The bounds already overlap. The panel can still sit outside a sloped edge.
+                float reach = Mathf.Abs(inward.x) * halfSize.x + Mathf.Abs(inward.y) * halfSize.y;
+                if (Vector2.Dot(inward, panel.center - start) + reach <= 0.0f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static Vector2 ProjectPoint(Vector3 point, Vector2 slope)
+        {
+            return new Vector2(0.5f + point.x / (2.0f * slope.x * point.z),
+                0.5f + point.y / (2.0f * slope.y * point.z));
         }
 
         private struct Axis

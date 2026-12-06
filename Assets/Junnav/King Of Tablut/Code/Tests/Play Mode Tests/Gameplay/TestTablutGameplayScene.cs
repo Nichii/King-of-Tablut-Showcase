@@ -96,6 +96,40 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ShortLandscapeKeepsTheHudReadableAtDifferentPixelDensities()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            TablutResponsiveUI responsive = Object.FindFirstObjectByType<TablutResponsiveUI>();
+            responsive.enabled = false;
+            var resize = typeof(TablutResponsiveUI).GetMethod("Apply",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Vector2 viewport = new(844, 346);
+            const float minimumMenuHeight = 36.0f;
+            const float minimumFeedbackSize = 12.0f;
+            foreach (int density in new[] { 1, 2 })
+            {
+                // The WebGL footer leaves 346 CSS pixels for the game on an 844 × 390 screen.
+                resize.Invoke(responsive, new object[] { viewport, (int)viewport.y * density });
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+
+                GameObject hud = GameObject.Find("Desktop HUD");
+                Assert.IsNotNull(hud);
+                RectTransform button = hud.GetComponentInChildren<Button>().GetComponent<RectTransform>();
+                Vector3[] corners = new Vector3[4];
+                button.GetWorldCorners(corners);
+                float menuHeight = (corners[2].y - corners[0].y) / density;
+                Assert.That(menuHeight, Is.GreaterThanOrEqualTo(minimumMenuHeight), $"Menu height at {density}x.");
+
+                TMP_Text feedback = GameObject.Find("Select a piece to see its moves.").GetComponent<TMP_Text>();
+                float feedbackSize = feedback.fontSize * feedback.canvas.scaleFactor / density;
+                Assert.That(feedbackSize, Is.GreaterThanOrEqualTo(minimumFeedbackSize), $"Feedback size at {density}x.");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator KeepsTheBoardPlayableWhenTheViewportRotates()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
@@ -227,7 +261,7 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             var resize = typeof(TablutResponsiveUI).GetMethod("ApplyViewport",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Rect display = playingCamera.pixelRect;
-            Vector2[] sizes = { new(844, 390), new(1280, 720), new(320, 568) };
+            Vector2[] sizes = { new(844, 346), new(844, 390), new(1280, 720), new(320, 568) };
             foreach (Vector2 size in sizes)
             {
                 // Give the camera and HUD the same aspect ratio inside the test runner's Game view.

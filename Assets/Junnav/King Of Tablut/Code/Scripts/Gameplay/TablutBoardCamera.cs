@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Junnav.KingOfTablut
@@ -94,7 +95,12 @@ namespace Junnav.KingOfTablut
                 // A wide board can sit beside the HUD. Only reserve a full band when the HUD needs it.
                 TablutBoardFraming hudFootprint = landscape ? surfaceFraming : framing;
                 Rect boardViewport = hudFootprint.Project(fittedOffset, fittedSlope);
-                available = matchHud.GetBoardViewport(pixels, boardViewport, landscape);
+                Span<Vector2> surface = landscape ? stackalloc Vector2[4] : default;
+                if (landscape)
+                {
+                    surfaceFraming.ProjectSurface(fittedOffset, fittedSlope, surface);
+                }
+                available = matchHud.GetBoardViewport(pixels, boardViewport, landscape, surface);
                 if (available != FullViewport)
                 {
                     fittedOffset = framing.Fit(available, fittedSlope, boardCamera.nearClipPlane, viewportPadding, preferredDepth);

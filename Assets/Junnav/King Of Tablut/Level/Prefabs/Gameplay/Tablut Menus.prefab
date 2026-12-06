@@ -35585,6 +35585,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Junnav.KingOfTablut::Junnav.KingOfTablut.TablutResponsiveUI
   compactBelow: {x: 720, y: 500}
   portraitReferenceSize: {x: 280, y: 380}
+  shortLandscapeHudReferenceSize: {x: 1040, y: 420}
 --- !u!1 &8799081939381713072
 GameObject:
   m_ObjectHideFlags: 0

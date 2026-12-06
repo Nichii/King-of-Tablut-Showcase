@@ -17,6 +17,7 @@ namespace Junnav.KingOfTablut
         // Either axis can trigger compact mode. A short landscape window needs it too.
         [SerializeField] private Vector2 compactBelow = new(720.0f, 500.0f);
         [SerializeField] private Vector2 portraitReferenceSize = new(280.0f, 380.0f);
+        [SerializeField] private Vector2 shortLandscapeHudReferenceSize = new(1040.0f, 420.0f);
 
         private TablutMatchMenu menu;
         private TablutMatchHud matchHud;
@@ -108,11 +109,10 @@ namespace Junnav.KingOfTablut
             SetScale(menuScaler, compact, scale);
             menu.SetCompact(compact);
             matchHud?.SetCompact(portrait);
-            if (!portrait && compact && hudScaler != null)
+            if (!portrait && compact)
             {
-                // A short landscape window still has room for corner controls if they fit its usable height.
-                Vector2 reference = hudScaler.referenceResolution;
-                scale *= Mathf.Min(size.x / reference.x, size.y / reference.y);
+                // Keep the corner HUD readable and let narrow windows scale it down to leave room for the board.
+                scale *= Mathf.Min(size.x / shortLandscapeHudReferenceSize.x, size.y / shortLandscapeHudReferenceSize.y);
             }
             SetScale(hudScaler, compact, scale);
             layoutChanged = true;
