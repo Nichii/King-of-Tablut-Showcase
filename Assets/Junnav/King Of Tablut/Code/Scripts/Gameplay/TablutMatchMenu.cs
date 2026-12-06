@@ -75,6 +75,8 @@ namespace Junnav.KingOfTablut
 
         internal void ReturnToStart() => Show(Screen.Start);
 
+        internal void ExitGame() => Application.Quit();
+
         internal void OpenSidePicker() => Show(Screen.ChooseSide);
 
         internal void CloseSidePicker() => Show(Screen.Start, focusComputer: true);

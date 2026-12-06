@@ -229,6 +229,96 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ShortPortraitUsesTheWidthAvailableBetweenHudPanels()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+
+            Camera camera = Camera.main;
+            ApplyFrame(camera, new Vector2(390, 622));
+            yield return null;
+            yield return null;
+
+            TablutBoardView board = Object.FindFirstObjectByType<TablutBoardView>();
+            Bounds surface = board.GetComponent<BoxCollider>().bounds;
+            Vector3 left = camera.WorldToViewportPoint(new Vector3(surface.min.x, surface.max.y, surface.min.z));
+            Vector3 right = camera.WorldToViewportPoint(new Vector3(surface.max.x, surface.max.y, surface.min.z));
+            Assert.That(right.x - left.x, Is.GreaterThanOrEqualTo(0.75f));
+            Assert.That(left.x, Is.GreaterThanOrEqualTo(0.01f));
+            Assert.That(right.x, Is.LessThanOrEqualTo(0.99f));
+
+            SetupPiecePositions positions = board.GetComponent<SetupPiecePositions>();
+            ClickSquare(board, positions, camera, new BoardPosition(0, 3));
+            AssertFeedback("Attackers to move", "Select a marked square.");
+            ClickSquare(board, positions, camera, new BoardPosition(8, 3));
+            AssertFeedback("Attackers to move", "Select a marked square.");
+        }
+
+#if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
+        [UnityTest]
+        public IEnumerator WindowsExitButtonFitsInsideBothMenusAtBothSizes()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return null;
+
+            Vector2[] sizes = { new(1280, 720), new(390, 622) };
+            foreach (Vector2 size in sizes)
+            {
+                ApplyFrame(Camera.main, size);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(size.x < size.y, GameObject.Find("Tablut Compact Menus") != null);
+                AssertExitButtonFits("Start Screen");
+                yield return Navigate("Play Local");
+                yield return Navigate("Menu");
+                yield return null;
+                AssertExitButtonFits("Match Menu");
+                yield return Navigate("Main Menu");
+            }
+        }
+
+        private static void AssertExitButtonFits(string panelName)
+        {
+            Canvas.ForceUpdateCanvases();
+            GameObject panel = GameObject.Find(panelName);
+            GameObject exit = GameObject.Find("Exit Game");
+            Assert.IsNotNull(exit);
+            RectTransform button = exit.GetComponent<RectTransform>();
+            RectTransform menu = panel.GetComponent<RectTransform>();
+            Bounds bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(menu, button);
+            Assert.That(button.rect.width, Is.GreaterThan(0.0f));
+            Assert.That(button.rect.height, Is.GreaterThan(0.0f));
+            Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(menu.rect.xMin));
+            Assert.That(bounds.max.x, Is.LessThanOrEqualTo(menu.rect.xMax));
+            Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(menu.rect.yMin));
+            Assert.That(bounds.max.y, Is.LessThanOrEqualTo(menu.rect.yMax));
+            Assert.IsTrue(exit.GetComponent<Button>().IsInteractable());
+
+            EventSystem events = EventSystem.current;
+            PointerEventData pointer = new(events) { position = RectTransformUtility.WorldToScreenPoint(null, button.position) };
+            System.Collections.Generic.List<RaycastResult> hits = new();
+            events.RaycastAll(pointer, hits);
+            Assert.IsNotEmpty(hits);
+            Assert.AreSame(exit, hits[0].gameObject, $"Exit Game on {panelName} at {pointer.position}.");
+        }
+#endif
+
+        private static void ApplyFrame(Camera camera, Vector2 size)
+        {
+            TablutResponsiveUI responsive = Object.FindFirstObjectByType<TablutResponsiveUI>();
+            responsive.enabled = false;
+            Rect display = responsive.GetComponent<Canvas>().pixelRect;
+            Vector2 frame = size * Mathf.Min(display.width / size.x, display.height / size.y);
+            Vector2 fraction = new(frame.x / display.width, frame.y / display.height);
+            camera.pixelRect = new Rect(display.center - frame * 0.5f, frame);
+            camera.aspect = size.x / size.y;
+            Rect safeViewport = new((Vector2.one - fraction) * 0.5f, fraction);
+            typeof(TablutResponsiveUI).GetMethod("ApplyViewport",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(responsive, new object[] { size, Mathf.RoundToInt(frame.y), safeViewport });
+        }
+
+        [UnityTest]
         public IEnumerator LandscapeKeepsTheAuthoredBoardScaleAndBothOrientationsKeepTheTilt()
         {
             Vector3 authoredPosition = default;

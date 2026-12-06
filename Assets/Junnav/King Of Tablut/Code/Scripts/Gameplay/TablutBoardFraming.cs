@@ -24,7 +24,8 @@ namespace Junnav.KingOfTablut
             }
         }
 
-        internal Vector3 Fit(Rect viewport, Vector2 slope, float nearClip, float padding, float preferredDepth)
+        internal Vector3 Fit(Rect viewport, Vector2 slope, float nearClip, float padding, float preferredDepth,
+            float? preferredCenterY = null)
         {
             Vector2 inset = viewport.size * padding;
             Axis horizontal = new(viewport.xMin + inset.x, viewport.xMax - inset.x, slope.x);
@@ -38,7 +39,14 @@ namespace Junnav.KingOfTablut
             }
 
             depthOffset = Mathf.Max(depthOffset, Mathf.Max(horizontal.RequiredDepth, vertical.RequiredDepth));
-            return new Vector3(-horizontal.CenterSlope * depthOffset, -vertical.CenterSlope * depthOffset, -depthOffset);
+            float offsetY = -vertical.CenterSlope * depthOffset;
+            if (preferredCenterY.HasValue)
+            {
+                // Keep the board as close to screen center as the fitted bounds allow.
+                float preferredSlope = (2.0f * preferredCenterY.Value - 1.0f) * slope.y;
+                offsetY = vertical.ClampOffset(-preferredSlope * depthOffset, depthOffset);
+            }
+            return new Vector3(-horizontal.CenterSlope * depthOffset, offsetY, -depthOffset);
         }
 
         internal Vector2 ClampPan(Vector3 fittedOffset, Rect viewport, Vector2 slope, Vector2 pan)
@@ -134,6 +142,11 @@ namespace Junnav.KingOfTablut
             {
                 minOffset = Mathf.Max(minOffset, coordinate - farEdgeSlope * depth);
                 maxOffset = Mathf.Min(maxOffset, coordinate - nearEdgeSlope * depth);
+            }
+
+            internal float ClampOffset(float offset, float depth)
+            {
+                return Mathf.Clamp(offset, minOffset - farEdgeSlope * depth, maxOffset - nearEdgeSlope * depth);
             }
 
             internal float ClampPan(float offset)

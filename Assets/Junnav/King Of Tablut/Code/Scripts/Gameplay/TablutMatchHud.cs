@@ -83,12 +83,8 @@ namespace Junnav.KingOfTablut
                 return safe;
             }
 
-            // Keep equal space above and below the board when the HUD leaves the safe-area center clear.
-            float centerY = safe.center.y;
-            float halfHeight = Mathf.Min(centerY - bottom, top - centerY);
-            return halfHeight > 0.0f
-                ? Rect.MinMaxRect(safe.xMin, centerY - halfHeight, safe.xMax, centerY + halfHeight)
-                : Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top);
+            // Give the camera the full space between the status and feedback panels.
+            return Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top);
         }
 
         private static Rect KeepBoardClear(Rect room, Rect board, Rect panel, ReadOnlySpan<Vector2> surface)

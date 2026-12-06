@@ -25,6 +25,7 @@
         </div>
         <div id="unity-controls" hidden>
             <button id="unity-fullscreen" type="button" hidden>Fullscreen</button>
+            <a id="unity-return" href="https://nikorasuchan.itch.io/king-of-tablut-demo" target="_top" hidden>Back to itch.io</a>
 #if SHOW_DIAGNOSTICS
             <button id="unity-diagnostics" type="button">Diagnostics</button>
 #endif
@@ -38,6 +39,7 @@
         const messages = document.getElementById("unity-messages");
         const controls = document.getElementById("unity-controls");
         const fullscreen = document.getElementById("unity-fullscreen");
+        const returnToItch = document.getElementById("unity-return");
 
         function showMessage(message, type) {
             const banner = document.createElement("div");
@@ -83,6 +85,10 @@
 #if BACKGROUND_FILENAME
         canvas.style.backgroundImage = "url('" + buildUrl + "/{{{ BACKGROUND_FILENAME.replace(/'/g, '%27') }}}')";
 #endif
+
+        const host = window.location.hostname;
+        // itch.io can fill the mobile viewport with its iframe without entering browser fullscreen.
+        returnToItch.hidden = !host.endsWith(".itch.zone") && !host.endsWith(".itch.io");
 
         if (document.fullscreenEnabled && container.requestFullscreen) {
             fullscreen.hidden = false;

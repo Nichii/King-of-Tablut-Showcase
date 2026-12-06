@@ -21,10 +21,12 @@ namespace Junnav.KingOfTablut
         [SerializeField] private Button playWhite;
         [SerializeField] private Button sidePickerBack;
         [SerializeField] private Button startTutorial;
+        [SerializeField] private Button startExit;
         [SerializeField] private Button resume;
         [SerializeField] private Button restart;
         [SerializeField] private Button pauseTutorial;
         [SerializeField] private Button pauseMainMenu;
+        [SerializeField] private Button pauseExit;
         [SerializeField] private Button tutorialBack;
         [SerializeField] private Button tutorialNext;
         [SerializeField] private Button playAgain;
@@ -53,6 +55,25 @@ namespace Junnav.KingOfTablut
             tutorialNext.onClick.AddListener(menu.NextPage);
             playAgain.onClick.AddListener(menu.RestartMatch);
             resultMainMenu.onClick.AddListener(menu.ReturnToStart);
+
+            // The browser uses its own fullscreen and return controls.
+            bool canExit = Application.platform is RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor;
+            BindExit(startExit, menu, canExit);
+            BindExit(pauseExit, menu, canExit);
+        }
+
+        private static void BindExit(Button button, TablutMatchMenu menu, bool canExit)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            button.gameObject.SetActive(canExit);
+            if (canExit)
+            {
+                button.onClick.AddListener(menu.ExitGame);
+            }
         }
 
         internal Button Show(TablutMatchMenu.Screen screen, bool focusComputer)

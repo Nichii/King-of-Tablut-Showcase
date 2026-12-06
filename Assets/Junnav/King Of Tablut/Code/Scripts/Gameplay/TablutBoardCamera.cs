@@ -13,6 +13,7 @@ namespace Junnav.KingOfTablut
         [SerializeField] private TablutMatchHud matchHud;
         [SerializeField, Min(0.0f)] private float pieceClearance = 0.25f;
         [SerializeField, Range(0.0f, 0.1f)] private float viewportPadding = 0.025f;
+        [SerializeField, Range(0.0f, 0.1f)] private float portraitViewportPadding = 0.01f;
         [SerializeField, Min(1.0f)] private float maximumZoom = 3.0f;
 
         private Camera boardCamera;
@@ -87,9 +88,10 @@ namespace Junnav.KingOfTablut
             bool landscape = aspect >= 1.0f;
             float slopeY = landscape ? landscapeSlope : verticalSlope;
             float preferredDepth = landscape ? authoredDepth : 0.0f;
+            float padding = landscape ? viewportPadding : portraitViewportPadding;
             fittedSlope = new Vector2(slopeY * aspect, slopeY);
             Rect available = FullViewport;
-            fittedOffset = framing.Fit(FullViewport, fittedSlope, boardCamera.nearClipPlane, viewportPadding, preferredDepth);
+            fittedOffset = framing.Fit(FullViewport, fittedSlope, boardCamera.nearClipPlane, padding, preferredDepth);
             if (matchHud != null)
             {
                 // A wide board can sit beside the HUD. Only reserve a full band when the HUD needs it.
@@ -103,7 +105,8 @@ namespace Junnav.KingOfTablut
                 available = matchHud.GetBoardViewport(pixels, boardViewport, landscape, surface);
                 if (available != FullViewport)
                 {
-                    fittedOffset = framing.Fit(available, fittedSlope, boardCamera.nearClipPlane, viewportPadding, preferredDepth);
+                    fittedOffset = framing.Fit(available, fittedSlope, boardCamera.nearClipPlane, padding,
+                        preferredDepth, landscape ? null : FullViewport.center.y);
                 }
             }
 
