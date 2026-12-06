@@ -1095,6 +1095,39 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CompactTutorialMovesInSmallStepsForTrackpadAndWheelInput()
+        {
+            yield return OpenPortraitTutorial();
+            // The king capture lesson has enough content to measure a step without hitting the end.
+            for (int page = 0; page < 3; page++)
+            {
+                yield return Navigate("Next");
+            }
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            ScrollRect guide = GameObject.Find("Tutorial Scroll View").GetComponent<ScrollRect>();
+            EventSystem eventSystem = EventSystem.current;
+            float wheelNotch = eventSystem.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().scrollDeltaPerTick;
+            PointerEventData scroll = new(eventSystem);
+            Vector2 start = guide.content.anchoredPosition;
+
+            scroll.scrollDelta = Vector2.down * (wheelNotch * 0.25f);
+            ExecuteEvents.ExecuteHierarchy(guide.viewport.gameObject, scroll, ExecuteEvents.scrollHandler);
+            float trackpadDistance = guide.content.anchoredPosition.y - start.y;
+            Assert.That(trackpadDistance, Is.InRange(1.0f, 12.0f), "A small trackpad gesture should move only a few units.");
+
+            scroll.scrollDelta = Vector2.up * (wheelNotch * 0.25f);
+            ExecuteEvents.ExecuteHierarchy(guide.viewport.gameObject, scroll, ExecuteEvents.scrollHandler);
+            Assert.That(guide.content.anchoredPosition.y, Is.EqualTo(start.y).Within(0.01f));
+
+            scroll.scrollDelta = Vector2.down * wheelNotch;
+            ExecuteEvents.ExecuteHierarchy(GameObject.Find("Next"), scroll, ExecuteEvents.scrollHandler);
+            float wheelDistance = guide.content.anchoredPosition.y - start.y;
+            Assert.That(wheelDistance, Is.InRange(24.0f, 48.0f), "A mouse wheel notch should move roughly one line.");
+        }
+
+        [UnityTest]
         public IEnumerator CompactTutorialArrowKeysScrollWithoutMovingButtonFocus()
         {
             yield return OpenPortraitTutorial();
