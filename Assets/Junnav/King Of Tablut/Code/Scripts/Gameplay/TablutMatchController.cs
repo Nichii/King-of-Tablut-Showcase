@@ -9,12 +9,12 @@ namespace Junnav.KingOfTablut
         [SerializeField] private TablutBoardView boardView;
         [SerializeField] private TablutScenario scenario;
         [SerializeField] private bool playAgainstComputer;
-        [SerializeField] private int opponentSeed;
         [SerializeField] private TablutMatchMenu menu;
         [SerializeField] private TablutMatchHud matchHud;
 
         private TablutGameMode gameMode;
-        private RandomTablutOpponent opponent;
+        // Keep drawing from the same random sequence when the player restarts a match.
+        private readonly RandomTablutOpponent opponent = new();
         private TablutPlayer? computerSide;
         private BoardPosition? selectedSquare;
         private Coroutine moveAnimation;
@@ -64,14 +64,12 @@ namespace Junnav.KingOfTablut
         public void RestartMatch()
         {
             SetPosition(CreateMatch());
-            opponent = computerSide.HasValue ? new RandomTablutOpponent(opponentSeed) : null;
             ResumeMatch();
         }
 
         internal void ShowOpeningPosition()
         {
             // The title board shows the standard opening. An assigned scenario starts when the player starts a match.
-            opponent = null;
             SetPosition(new TablutGameMode());
         }
 
@@ -155,7 +153,7 @@ namespace Junnav.KingOfTablut
 
         private bool IsComputerTurn()
         {
-            return opponent != null && gameMode.CurrentPlayer == computerSide;
+            return computerSide.HasValue && gameMode.CurrentPlayer == computerSide.Value;
         }
 
         private void PlayComputerTurn()

@@ -7,6 +7,19 @@ namespace Junnav.KingOfTablut.Tests.EditMode
     public class TestRandomTablutOpponent
     {
         [Test]
+        public void DefaultOpponentChoosesALegalMoveWithoutChangingTheMatch()
+        {
+            TablutGameMode match = new();
+            RandomTablutOpponent opponent = new();
+
+            Assert.IsTrue(opponent.TryChooseMove(match, out TablutMove move));
+            Assert.AreEqual(TablutPlayer.Attacker, match.CurrentPlayer);
+            Assert.IsTrue(match.CanSelectPiece(move.From));
+            CollectionAssert.Contains(match.GetLegalDestinations(move.From), move.To);
+            Assert.AreEqual(TablutPieceType.Empty, match.GetPiece(move.To));
+        }
+
+        [Test]
         public void EqualSeedsChooseTheSameLegalMoves()
         {
             RandomTablutOpponent firstOpponent = new(24);

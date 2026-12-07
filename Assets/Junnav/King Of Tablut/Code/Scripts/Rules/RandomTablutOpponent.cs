@@ -7,6 +7,11 @@ namespace Junnav.KingOfTablut.Gameplay
     {
         private readonly Random random;
 
+        public RandomTablutOpponent()
+        {
+            random = new Random();
+        }
+
         public RandomTablutOpponent(int seed)
         {
             random = new Random(seed);

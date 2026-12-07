@@ -659,7 +659,6 @@ MonoBehaviour:
   boardView: {fileID: 1982999563346238219}
   scenario: {fileID: 0}
   playAgainstComputer: 0
-  opponentSeed: 0
   menu: {fileID: 1526226072}
   matchHud: {fileID: 6431254526055159994}
 --- !u!4 &1229910710

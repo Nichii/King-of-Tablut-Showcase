@@ -40,7 +40,7 @@ To make a scenario, use **Assets → Create → Tablut → Scenario**. Enter the
 
 Choose **Play vs Computer** at the main menu, then choose **Black (Attackers)** or **White (Defenders)**. The computer plays the other side. Black moves first in a standard match, so the computer opens when you choose White. An assigned scenario uses its configured starting side.
 
-**Restart Match** and **Play Again** keep your side and reset the opponent seed. To reproduce a match, set **Opponent Seed** on **Tablut Match** in the Inspector. Repeating the same moves yields the same replies within the same runtime.
+**Restart Match** and **Play Again** keep your side. The computer picks randomly from its legal moves, so it can respond differently when you play the same opening again.
 
 If the computer has no legal move, the match stays on its turn. **Restart Match** is available in the match menu.
 

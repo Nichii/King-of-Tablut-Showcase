@@ -944,15 +944,10 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ChoosingWhiteLetsTheComputerOpenAndRepeatItsMoveAfterRestart()
+        public IEnumerator ChoosingWhiteLetsTheComputerOpenAfterEachRestart()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
             yield return null;
-
-            const int seed = 24;
-            SerializedObject controller = new(Object.FindFirstObjectByType<TablutMatchController>());
-            controller.FindProperty("opponentSeed").intValue = seed;
-            controller.ApplyModifiedPropertiesWithoutUndo();
 
             yield return Navigate("Play vs Computer");
             Assert.AreEqual("Play as Black", EventSystem.current.currentSelectedGameObject.name);
@@ -964,18 +959,14 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
 
             TablutBoardView boardView = Object.FindFirstObjectByType<TablutBoardView>();
             SetupPiecePositions piecePositions = boardView.GetComponent<SetupPiecePositions>();
-            TablutGameMode expected = new();
-            RandomTablutOpponent opponent = new(seed);
-            Assert.IsTrue(opponent.TryChooseMove(expected, out TablutMove opening));
-            Assert.IsTrue(expected.MovePiece(opening.From, opening.To));
+            TablutGameMode opening = new();
 
             yield return Navigate("Play as White");
             for (int i = 0; i < 2; i++)
             {
                 yield return WaitForBoard(() => GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text
                     == "Defenders to move");
-                Assert.AreEqual(0, GetPiecesAt(piecePositions, opening.From).Length);
-                Assert.AreEqual(1, GetPiecesAt(piecePositions, opening.To).Length);
+                AssertLegalComputerMove(opening, piecePositions);
                 ClickSquare(boardView, piecePositions, Camera.main, TablutBoard.CastleSquare);
                 AssertFeedback("Defenders to move", "This piece has no legal moves.");
 
@@ -987,15 +978,11 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ComputerDefenderRepliesAndRepeatsItsMoveAfterRestart()
+        public IEnumerator ComputerDefenderRepliesAfterRestartAndResume()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
             yield return null;
 
-            const int seed = 24;
-            SerializedObject controller = new(Object.FindFirstObjectByType<TablutMatchController>());
-            controller.FindProperty("opponentSeed").intValue = seed;
-            controller.ApplyModifiedPropertiesWithoutUndo();
             yield return Navigate("Play vs Computer");
             yield return Navigate("Play as Black");
             AssertFeedback("Attackers to move", "Select a piece to see its moves.");
@@ -1007,33 +994,68 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
             BoardPosition to = new(0, 2);
             TablutGameMode expected = new();
             Assert.IsTrue(expected.MovePiece(from, to));
-            RandomTablutOpponent opponent = new(seed);
-            Assert.IsTrue(opponent.TryChooseMove(expected, out TablutMove reply));
+            TMP_Text turn = GameObject.Find("Attackers to move").GetComponent<TMP_Text>();
 
             for (int i = 0; i < 2; i++)
             {
                 yield return RestartMatch();
-                GameObject computerPawn = GetPiecesAt(piecePositions, reply.From)[0];
-                Vector3 computerOrigin = computerPawn.transform.localPosition;
                 ClickSquare(boardView, piecePositions, camera, from);
                 ClickSquare(boardView, piecePositions, camera, to);
-                Assert.AreEqual(computerOrigin, computerPawn.transform.localPosition);
                 if (i == 0)
                 {
                     Object.FindFirstObjectByType<TablutMatchMenu>().OpenPause();
-                    yield return WaitForBoard(() => GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text
-                        == "Defenders to move");
-                    Assert.AreSame(computerPawn, GetPiecesAt(piecePositions, reply.From)[0]);
+                }
+
+                // The HUD still shows the attackers while their piece is moving.
+                yield return WaitForBoard(() => turn.text == "Defenders to move");
+                if (i == 0)
+                {
+                    AssertBoardOccupancy(expected, piecePositions);
                     yield return Navigate("Resume");
                 }
 
-                yield return WaitForBoard(() => GetPiecesAt(piecePositions, reply.To).Length == 1);
-                yield return WaitForBoard(() => GameObject.Find("Attackers to move").GetComponent<TMP_Text>().text
-                    == "Attackers to move");
+                yield return WaitForBoard(() => turn.text == "Attackers to move");
 
-                Assert.AreSame(computerPawn, GetPiecesAt(piecePositions, reply.To)[0]);
-                Assert.AreEqual(0, GetPiecesAt(piecePositions, reply.From).Length);
-                Assert.AreEqual(1, GetPiecesAt(piecePositions, reply.To).Length);
+                AssertLegalComputerMove(expected, piecePositions);
+            }
+        }
+
+        private static void AssertLegalComputerMove(TablutGameMode before, SetupPiecePositions positions)
+        {
+            var origins = new System.Collections.Generic.List<BoardPosition>();
+            var destinations = new System.Collections.Generic.List<BoardPosition>();
+            for (int x = 0; x < TablutBoard.TotalHorizontalSquares; x++)
+            {
+                for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
+                {
+                    BoardPosition square = new(x, y);
+                    bool occupied = GetPiecesAt(positions, square).Length > 0;
+                    if (!occupied && before.CanSelectPiece(square))
+                    {
+                        origins.Add(square);
+                    }
+                    if (occupied && before.GetPiece(square) == TablutPieceType.Empty)
+                    {
+                        destinations.Add(square);
+                    }
+                }
+            }
+
+            Assert.That(origins, Has.Count.EqualTo(1));
+            Assert.That(destinations, Has.Count.EqualTo(1));
+            CollectionAssert.Contains(before.GetLegalDestinations(origins[0]), destinations[0]);
+        }
+
+        private static void AssertBoardOccupancy(TablutGameMode match, SetupPiecePositions positions)
+        {
+            for (int x = 0; x < TablutBoard.TotalHorizontalSquares; x++)
+            {
+                for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
+                {
+                    BoardPosition square = new(x, y);
+                    int expected = match.GetPiece(square) == TablutPieceType.Empty ? 0 : 1;
+                    Assert.That(GetPiecesAt(positions, square), Has.Length.EqualTo(expected), $"Square {square}.");
+                }
             }
         }
 
