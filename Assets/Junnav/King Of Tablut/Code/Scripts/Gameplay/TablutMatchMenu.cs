@@ -17,7 +17,9 @@ namespace Junnav.KingOfTablut
             Result
         }
 
-        [SerializeField] private GameObject backdrop;
+        [SerializeField] private Image backdrop;
+        [SerializeField] private Color openingBackdrop = new(0.0667f, 0.0471f, 0.0392f, 0.12f);
+        [SerializeField] private Color modalBackdrop = new(0.0667f, 0.0471f, 0.0392f, 0.73f);
         [SerializeField] private TablutMenuView desktopView;
         [SerializeField] private TablutMenuView compactView;
         [SerializeField] private TablutResponsiveUI responsiveUI;
@@ -30,6 +32,7 @@ namespace Junnav.KingOfTablut
         private int tutorialPage;
 
         public bool IsPlaying => screen == Screen.Match;
+        internal bool ShowsOpeningBoard => activeView != null && (screen is Screen.Start or Screen.ChooseSide);
 
         internal void Bind(TablutMatchController controller, TablutMatchHud hud)
         {
@@ -73,7 +76,11 @@ namespace Junnav.KingOfTablut
             Show(Screen.Result);
         }
 
-        internal void ReturnToStart() => Show(Screen.Start);
+        internal void ReturnToStart()
+        {
+            match.ShowOpeningPosition();
+            Show(Screen.Start);
+        }
 
         internal void ExitGame() => Application.Quit();
 
@@ -132,7 +139,8 @@ namespace Junnav.KingOfTablut
         {
             screen = next;
             matchHud?.SetVisible(IsPlaying);
-            backdrop.SetActive(!IsPlaying);
+            backdrop.gameObject.SetActive(!IsPlaying);
+            backdrop.color = ShowsOpeningBoard ? openingBackdrop : modalBackdrop;
             Button firstButton = activeView.Show(next, focusComputer);
             if (next == Screen.Tutorial)
             {
@@ -144,6 +152,11 @@ namespace Junnav.KingOfTablut
             {
                 EventSystem.current.SetSelectedGameObject(firstButton != null ? firstButton.gameObject : null);
             }
+        }
+
+        internal Rect GetOpeningBoardViewport(Rect pixels, bool landscape)
+        {
+            return activeView.GetOpeningBoardViewport(screen, pixels, landscape);
         }
     }
 }

@@ -36,6 +36,8 @@ namespace Junnav.KingOfTablut
         [SerializeField] private TMP_Text resultTitle;
         [SerializeField] private TMP_Text resultDetail;
 
+        private readonly Vector3[] corners = new Vector3[4];
+
         internal int TutorialPageCount => tutorialPages.Length;
 
         internal void Bind(TablutMatchMenu menu)
@@ -93,6 +95,31 @@ namespace Junnav.KingOfTablut
                 TablutMatchMenu.Screen.Result => playAgain,
                 _ => null
             };
+        }
+
+        internal Rect GetOpeningBoardViewport(TablutMatchMenu.Screen screen, Rect pixels, bool landscape)
+        {
+            Rect safe = GetViewportRect((RectTransform)transform, pixels);
+            GameObject panel = screen == TablutMatchMenu.Screen.ChooseSide ? sidePickerPanel : startPanel;
+            Rect card = GetViewportRect((RectTransform)panel.transform, pixels);
+
+            // The wide layouts place the board beside the card. The portrait card leaves room below it.
+            Rect room = landscape
+                ? Rect.MinMaxRect(Mathf.Max(safe.xMin, card.xMax), safe.yMin, safe.xMax, safe.yMax)
+                : Rect.MinMaxRect(safe.xMin, safe.yMin, safe.xMax, Mathf.Min(safe.yMax, card.yMin));
+            return room.width > 0.0f && room.height > 0.0f ? room : safe;
+        }
+
+        private Rect GetViewportRect(RectTransform control, Rect pixels)
+        {
+            control.GetWorldCorners(corners);
+            Vector2 lower = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
+            Vector2 upper = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
+            return Rect.MinMaxRect(
+                Mathf.Clamp01((lower.x - pixels.xMin) / pixels.width),
+                Mathf.Clamp01((lower.y - pixels.yMin) / pixels.height),
+                Mathf.Clamp01((upper.x - pixels.xMin) / pixels.width),
+                Mathf.Clamp01((upper.y - pixels.yMin) / pixels.height));
         }
 
         internal void ShowPage(int page)

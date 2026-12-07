@@ -1,9 +1,13 @@
 html,
 body {
+    --tablut-oak: #241c16;
+    --tablut-ivory: #f5e6c9;
+    --tablut-ochre: #d8a34d;
+
     margin: 0;
     overflow: hidden;
-    background: #231f20;
-    color: #f2e7d3;
+    background: var(--tablut-oak);
+    color: var(--tablut-ivory);
     font-family: system-ui, sans-serif;
 }
 
@@ -20,7 +24,7 @@ body {
     height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
         env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: #231f20;
+    background: var(--tablut-oak);
 }
 
 #unity-stage {
@@ -52,7 +56,7 @@ body {
 
 #unity-progress {
     width: min(60%, 240px);
-    accent-color: #c6a367;
+    accent-color: var(--tablut-ochre);
 }
 
 #unity-messages {
@@ -84,6 +88,16 @@ body {
     padding-inline: 8px;
 }
 
+#unity-controls:has(> :not([hidden])) {
+    border-top: 1px solid #685540;
+}
+
+@media (orientation: portrait) {
+    #unity-controls {
+        justify-content: center;
+    }
+}
+
 #unity-controls > button,
 #unity-controls > a {
     display: inline-flex;
@@ -95,4 +109,9 @@ body {
     color: inherit;
     font: inherit;
     cursor: pointer;
+}
+
+#unity-controls > :focus-visible {
+    outline: 2px solid var(--tablut-ochre);
+    outline-offset: -2px;
 }

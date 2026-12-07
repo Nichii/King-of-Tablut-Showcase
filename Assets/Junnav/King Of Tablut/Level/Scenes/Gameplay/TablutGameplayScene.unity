@@ -185,8 +185,8 @@ Camera:
   m_GameObject: {fileID: 330585543}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.105882, g: 0.082353, b: 0.070588, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -1154,6 +1154,7 @@ MonoBehaviour:
   boardSurface: {fileID: 1982999563346238220}
   boardModel: {fileID: 1982999563346238221}
   matchHud: {fileID: 6431254526055159994}
+  matchMenu: {fileID: 1526226072}
   pieceClearance: 0.25
   viewportPadding: 0.025
   maximumZoom: 3

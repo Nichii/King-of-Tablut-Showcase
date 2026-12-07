@@ -11,6 +11,7 @@ namespace Junnav.KingOfTablut
         [SerializeField] private BoxCollider boardSurface;
         [SerializeField] private Renderer boardModel;
         [SerializeField] private TablutMatchHud matchHud;
+        [SerializeField] private TablutMatchMenu matchMenu;
         [SerializeField, Min(0.0f)] private float pieceClearance = 0.25f;
         [SerializeField, Range(0.0f, 0.1f)] private float viewportPadding = 0.025f;
         [SerializeField, Range(0.0f, 0.1f)] private float portraitViewportPadding = 0.01f;
@@ -26,6 +27,7 @@ namespace Junnav.KingOfTablut
         private float authoredDepth;
         private Rect previousPixels;
         private float previousAspect;
+        private bool previousOpeningBoard;
         private Vector3 fittedOffset;
         private Vector2 fittedSlope;
         private Vector2 pan;
@@ -76,11 +78,14 @@ namespace Junnav.KingOfTablut
             }
 
             float aspect = boardCamera.aspect;
-            if (pixels != previousPixels || !Mathf.Approximately(aspect, previousAspect))
+            bool openingBoard = matchMenu != null && matchMenu.ShowsOpeningBoard;
+            if (pixels != previousPixels || !Mathf.Approximately(aspect, previousAspect)
+                || openingBoard != previousOpeningBoard)
             {
-                // A new window shape starts with the whole board visible again.
+                // Keep match zoom through pause and tutorial, and reset it when entering or leaving the opening board.
                 previousPixels = pixels;
                 previousAspect = aspect;
+                previousOpeningBoard = openingBoard;
                 zoom = 1.0f;
                 pan = Vector2.zero;
             }
@@ -92,7 +97,16 @@ namespace Junnav.KingOfTablut
             fittedSlope = new Vector2(slopeY * aspect, slopeY);
             Rect available = FullViewport;
             fittedOffset = framing.Fit(FullViewport, fittedSlope, boardCamera.nearClipPlane, padding, preferredDepth);
-            if (matchHud != null)
+            if (openingBoard)
+            {
+                Rect room = matchMenu.GetOpeningBoardViewport(pixels, landscape);
+                if (room.width > 0.0f && room.height > 0.0f)
+                {
+                    available = room;
+                    fittedOffset = framing.Fit(available, fittedSlope, boardCamera.nearClipPlane, padding, preferredDepth);
+                }
+            }
+            else if (matchHud != null)
             {
                 // A wide board can sit beside the HUD. Only reserve a full band when the HUD needs it.
                 TablutBoardFraming hudFootprint = landscape ? surfaceFraming : framing;

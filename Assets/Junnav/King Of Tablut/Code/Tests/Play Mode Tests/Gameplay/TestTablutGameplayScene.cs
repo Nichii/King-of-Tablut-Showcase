@@ -18,6 +18,56 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
     public class TestTablutGameplayScene
     {
         [UnityTest]
+        public IEnumerator KeepsTheOpeningBoardBesideTheDesktopMenu()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return null;
+            Camera camera = Camera.main;
+            ApplyFrame(camera, new Vector2(1280, 720));
+            yield return null;
+            yield return null;
+
+            RectTransform panel = (RectTransform)GameObject.Find("Start Screen").transform;
+            Vector3[] corners = new Vector3[4];
+            panel.GetWorldCorners(corners);
+            float panelRight = RectTransformUtility.WorldToScreenPoint(null, corners[2]).x;
+            SetupPiecePositions positions = Object.FindFirstObjectByType<SetupPiecePositions>();
+            Assert.That(panelRight, Is.LessThan(camera.pixelRect.center.x));
+            for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
+            {
+                Vector3 square = positions.GetLocalPosition(new BoardPosition(0, y));
+                float squareX = camera.WorldToScreenPoint(positions.transform.TransformPoint(square)).x;
+                Assert.That(squareX, Is.GreaterThan(panelRight), $"The menu covers the board at row {y}.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RestoresAllOpeningPiecesOnReturnToTheMainMenu()
+        {
+            yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
+            yield return Navigate("Play Local");
+            TablutBoardView board = Object.FindFirstObjectByType<TablutBoardView>();
+            SetupPiecePositions positions = board.GetComponent<SetupPiecePositions>();
+            Camera camera = Camera.main;
+            yield return MovePiece(board, positions, camera, new BoardPosition(0, 3), new BoardPosition(0, 2));
+
+            yield return Navigate("Menu");
+            yield return Navigate("Main Menu");
+            yield return null;
+
+            TablutGameMode opening = new();
+            for (int x = 0; x < TablutBoard.TotalHorizontalSquares; x++)
+            {
+                for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
+                {
+                    BoardPosition square = new(x, y);
+                    int expected = opening.GetPiece(square) == TablutPieceType.Empty ? 0 : 1;
+                    Assert.That(GetPiecesAt(positions, square), Has.Length.EqualTo(expected), $"Opening square {square}.");
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RotationRefreshesTheTitleScreenAndCameraWithoutInput()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
@@ -70,16 +120,36 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
                 .Invoke(responsive, new object[] { renderSize, renderHeight });
             Assert.IsNotNull(GameObject.Find("Tablut Compact Menus"));
 
-            Rect safeViewport = Rect.MinMaxRect(0.0f, 102.0f / renderHeight, 1.0f, 1.0f - 132.0f / renderHeight);
             typeof(TablutResponsiveUI).GetMethod("ApplyViewport", InstanceMethod).Invoke(responsive,
-                new object[] { new Vector2(renderSize.x, 2202.0f), 2202, safeViewport });
+                new object[] { new Vector2(renderSize.x, 2202.0f), 2202,
+                    Rect.MinMaxRect(0.0f, 102.0f / renderHeight, 1.0f, 1.0f - 132.0f / renderHeight) });
+            Assert.Greater(responsive.GetComponent<CanvasScaler>().scaleFactor, 3.75f);
+
+            // Simulate the notch inside the actual test window before raycasting against the controls.
+            Rect display = responsive.GetComponent<Canvas>().pixelRect;
+            Vector2 frameSize = renderSize * Mathf.Min(display.width / renderSize.x, display.height / renderSize.y);
+            Rect frame = new(display.center - frameSize * 0.5f, frameSize);
+            Rect safePixels = Rect.MinMaxRect(frame.xMin, frame.yMin + frame.height * 102.0f / renderHeight,
+                frame.xMax, frame.yMax - frame.height * 132.0f / renderHeight);
+            Rect safeViewport = Rect.MinMaxRect((safePixels.xMin - display.xMin) / display.width,
+                (safePixels.yMin - display.yMin) / display.height, (safePixels.xMax - display.xMin) / display.width,
+                (safePixels.yMax - display.yMin) / display.height);
+            Camera.main.pixelRect = frame;
+            Camera.main.aspect = renderSize.x / renderSize.y;
+            typeof(TablutResponsiveUI).GetMethod("ApplyViewport", InstanceMethod).Invoke(responsive,
+                new object[] { new Vector2(375.0f, 734.0f), Mathf.RoundToInt(safePixels.height), safeViewport });
             yield return null;
             Canvas.ForceUpdateCanvases();
 
             RectTransform compactMenu = GameObject.Find("Tablut Compact Menus").GetComponent<RectTransform>();
             Assert.AreEqual(safeViewport.min, ((RectTransform)compactMenu.parent).anchorMin);
             Assert.AreEqual(safeViewport.max, ((RectTransform)compactMenu.parent).anchorMax);
-            Assert.Greater(responsive.GetComponent<CanvasScaler>().scaleFactor, 3.75f);
+
+            RectTransform playLocal = GameObject.Find("Play Local").GetComponent<RectTransform>();
+            Vector3[] corners = new Vector3[4];
+            playLocal.GetWorldCorners(corners);
+            Assert.That(corners[0].y, Is.GreaterThanOrEqualTo(safePixels.yMin));
+            Assert.That(corners[2].y, Is.LessThanOrEqualTo(safePixels.yMax));
 
             yield return Navigate("Play Local");
             RectTransform hud = GameObject.Find("Compact HUD").GetComponent<RectTransform>();
@@ -89,7 +159,6 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
                 hud.GetComponentInParent<CanvasScaler>().scaleFactor);
 
             RectTransform menuButton = GameObject.Find("Menu").GetComponent<RectTransform>();
-            Vector3[] corners = new Vector3[4];
             menuButton.GetWorldCorners(corners);
             Rect pixels = hud.GetComponentInParent<Canvas>().pixelRect;
             Assert.LessOrEqual(corners[2].y, pixels.yMin + pixels.height * safeViewport.yMax);
@@ -1074,17 +1143,30 @@ namespace Junnav.KingOfTablut.Tests.PlayMode
 #endif
 
         [UnityTest]
-        public IEnumerator CentersTheMainMenuInTheGameView()
+        public IEnumerator KeepsTheOpeningBoardBelowThePortraitMenu()
         {
             yield return SceneManager.LoadSceneAsync("TablutGameplayScene");
             yield return null;
-            Canvas.ForceUpdateCanvases();
+            Camera camera = Camera.main;
+            ApplyFrame(camera, new Vector2(390, 666));
+            yield return null;
+            yield return null;
 
-            RectTransform menu = GameObject.Find("Start Screen").GetComponent<RectTransform>();
-            Canvas canvas = menu.GetComponentInParent<Canvas>();
-            Vector2 menuCenter = RectTransformUtility.WorldToScreenPoint(null, menu.TransformPoint(menu.rect.center));
-            Assert.AreEqual(canvas.pixelRect.center.x, menuCenter.x, 0.5f);
-            Assert.AreEqual(canvas.pixelRect.center.y, menuCenter.y, 0.5f);
+            RectTransform panel = GameObject.Find("Start Screen").GetComponent<RectTransform>();
+            Vector3[] corners = new Vector3[4];
+            panel.GetWorldCorners(corners);
+            float panelBottom = RectTransformUtility.WorldToScreenPoint(null, corners[0]).y;
+            SetupPiecePositions positions = Object.FindFirstObjectByType<SetupPiecePositions>();
+            for (int x = 0; x < TablutBoard.TotalHorizontalSquares; x++)
+            {
+                for (int y = 0; y < TablutBoard.TotalVerticalSquares; y++)
+                {
+                    BoardPosition square = new(x, y);
+                    Vector3 world = positions.transform.TransformPoint(positions.GetLocalPosition(square));
+                    float squareY = camera.WorldToScreenPoint(world).y;
+                    Assert.That(squareY, Is.InRange(camera.pixelRect.yMin, panelBottom), $"Opening square {square}.");
+                }
+            }
         }
 
         [UnityTest]

@@ -47,8 +47,10 @@ namespace Junnav.KingOfTablut
             computerSide = playAgainstComputer ? TablutPlayer.Defender : null;
             if (menu != null)
             {
+                ShowOpeningPosition();
                 matchHud?.Bind(menu);
                 menu.Bind(this, matchHud);
+                return;
             }
             RestartMatch();
         }
@@ -61,16 +63,28 @@ namespace Junnav.KingOfTablut
 
         public void RestartMatch()
         {
+            SetPosition(CreateMatch());
+            opponent = computerSide.HasValue ? new RandomTablutOpponent(opponentSeed) : null;
+            ResumeMatch();
+        }
+
+        internal void ShowOpeningPosition()
+        {
+            // The title board shows the standard opening. An assigned scenario starts when the player starts a match.
+            opponent = null;
+            SetPosition(new TablutGameMode());
+        }
+
+        private void SetPosition(TablutGameMode position)
+        {
             StopMoveAnimation();
             pendingMove = null;
-            gameMode = CreateMatch();
-            opponent = computerSide.HasValue ? new RandomTablutOpponent(opponentSeed) : null;
+            gameMode = position;
             selectedSquare = null;
             boardView.ClearSelection();
             boardView.ShowPieces(gameMode);
             UpdateTurnText(gameMode.GameState);
             matchHud?.ShowFeedback("Select a piece to see its moves.");
-            ResumeMatch();
         }
 
         internal void ResumeMatch()
